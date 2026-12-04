@@ -49,7 +49,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/9b5d3782-fdca-4b2b-686f-15b37a348700',
     origin: 'Valle Elvo, Piemonte, Italien',
     recommendation: 'Nyd den ren som aperitif eller efter middagen, med tonic eller i en spritz.',
-    scores: { sweetness: 2, fruityness: 1, body: 3, spiciness: 2 },
+    scores: { sweetness: 3, fruityness: 1, body: 4, spiciness: 4 },
     taste:
       'Markant bitterhed og fine urtearomaer fra syv arter i malurtslægten. Erbaluce-vinen giver friskhed og livlig syre.',
     variantImages: {
