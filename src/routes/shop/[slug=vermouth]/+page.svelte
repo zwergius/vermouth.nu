@@ -57,9 +57,6 @@
     taste,
     variantImages,
   } = $derived(vermouths[product.handle as Handle])
-  const lifestyleImageSizes = $derived(
-    scores ? '(min-width: 1024px) 33vw, 100vw' : '(min-width: 1024px) 50vw, 100vw',
-  )
   const productDescription = $derived(product.description ?? '')
   const eligibleVariants = $derived(getEligibleVariants(product))
   const defaultVariant = $derived(getDefaultVariant(product))
@@ -517,9 +514,7 @@
   </div>
 </section>
 
-<ul
-  class="lg:grid lg:grid-flow-col lg:auto-cols-fr lg:divide-x lg:divide-black border-b border-black"
->
+<ul class="lg:grid lg:grid-cols-3 border-b border-black overflow-visible">
   <li class="relative aspect-square">
     <img
       alt={extraImages[0].altText}
@@ -529,14 +524,14 @@
       loading="lazy"
       src="{extraImages[0].url}/w=800,h=800,fit=cover"
       srcset={squareSrcSet(extraImages[0].url)}
-      sizes={lifestyleImageSizes}
+      sizes="(max-width: 400px) 100vw, (max-width: 800px) 50vw, 33vw"
     />
   </li>
-  {#if scores}
-    <li class="relative aspect-square flex flex-col justify-center">
+  <li class="relative aspect-square flex flex-col justify-center border-x border-black">
+    {#if scores}
       <ProductSliders {scores} />
-    </li>
-  {/if}
+    {/if}
+  </li>
   <li class="relative aspect-square">
     <img
       alt={extraImages[1].altText}
@@ -546,7 +541,7 @@
       loading="lazy"
       src="{extraImages[1].url}/w=800,h=800,fit=cover"
       srcset={squareSrcSet(extraImages[1].url)}
-      sizes={lifestyleImageSizes}
+      sizes="(max-width: 400px) 100vw, (max-width: 800px) 50vw, 33vw"
     />
   </li>
 </ul>
