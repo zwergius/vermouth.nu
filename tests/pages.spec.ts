@@ -229,7 +229,7 @@ test.describe('cancellation request flow', () => {
 })
 
 test.describe('product detail pages', () => {
-  test('Nytårs Sættet keeps an empty square between the photos', async ({ page }) => {
+  test('Nytårs Sættet keeps an empty square between photos only on desktop', async ({ page }) => {
     await page.goto('/shop/nytaars-saettet')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
     await expect(page.locator('main section').first()).toContainText(
@@ -244,6 +244,10 @@ test.describe('product detail pages', () => {
     await expect(squares.nth(1)).toBeVisible()
     await expect(squares.nth(1)).toBeEmpty()
     await expect(squares.nth(2).getByRole('img', { name: second.altText })).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(squares).toHaveCount(2)
+    await expect(squares.last().getByRole('img', { name: second.altText })).toBeVisible()
   })
 
   test('opens 7 Artemisiæ from Shop and shows the tasting profile and photos', async ({ page }) => {
