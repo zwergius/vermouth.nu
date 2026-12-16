@@ -12,6 +12,26 @@ describe('static product data', () => {
     expect(product?.extraImages).toHaveLength(2)
   })
 
+  it('presents both bottles and strengths in Nytårs Sættet', () => {
+    const product = getVermouth('nytaars-saettet')
+    expect(product?.alcoholPercentage).toBe('18% / 15%')
+    expect(product?.taste).toContain('7 Artemisiæ')
+    expect(product?.taste).toContain('Carmeleta Orange')
+    expect(product?.extraImages).toHaveLength(2)
+  })
+
+  it.each([
+    'forzudo-combo',
+    'sardino-combo',
+    'carmeleta-combo',
+    'mix-red',
+    'mix-white',
+    'mix-trio',
+    'nytaars-saettet',
+  ] as const)('omits shared tasting scores for the %s package', (handle) => {
+    expect(vermouths[handle].scores).toBeUndefined()
+  })
+
   it.each([undefined, null, '', 'removed-product'])('rejects an unknown handle %s', (handle) => {
     expect(getVermouth(handle)).toBeNull()
   })

@@ -13,6 +13,7 @@ export type Handle =
   | 'mix-red'
   | 'mix-white'
   | 'mix-trio'
+  | 'nytaars-saettet'
   | 'tabira'
 
 export interface StorefrontImage {
@@ -27,7 +28,7 @@ export interface Vermouth {
   brand: string
   origin: string
   recommendation: string
-  scores: { body: number; fruityness: number; spiciness: number; sweetness: number }
+  scores?: { body: number; fruityness: number; spiciness: number; sweetness: number }
   taste: string
   variantImages?: Record<string, StorefrontImage>
 }
@@ -160,7 +161,6 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'El Bierzo Leon, Nordvest Spanien',
     recommendation:
       'Serveres afkølet med is og citrus. Rojo er oplagt som aperitif eller i Negroni og Manhattan, mens Blanco er frisk, aromatisk og perfekt med grape.',
-    scores: { sweetness: 2, fruityness: 2, body: 2, spiciness: 3 },
     taste:
       'En pakke med Forzudo Rojo og Blanco fra León. Rojo er fyldig, krydret og bittersød, mens Blanco er lys, frisk og aromatisk med citrus, bitterhed og afrundet sødme.',
   },
@@ -251,7 +251,6 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'Galicien, Nordvestkysten Spanien',
     recommendation:
       'Blanco fungerer perfekt som frisk aperitif på terrassen, mens Rojo er oplagt før maden eller i klassiske cocktails som Negroni og Manhattan.',
-    scores: { sweetness: 5, fruityness: 3, body: 5, spiciness: 3 },
     taste: 'Blanco er lys, frisk og aromatisk, mens Rojo har mere fylde, krydderi og bitterhed.',
   },
   'carmeleta-orange': {
@@ -337,7 +336,6 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'L’Alquería de la Comtessa Valencia',
     recommendation:
       'Serveres afkølet med is og citrus. Orange er oplagt som frisk spritz, Rosso passer perfekt til Negroni og Manhattan, og Blanco er en lys aperitif til lange dage i solen.',
-    scores: { sweetness: 3, fruityness: 3, body: 4, spiciness: 3 },
     taste:
       'En smagskasse med Carmeleta Orange, Rosso og Blanco. Tre moderne spanske vermouther fra Valencia med appelsin, middelhavsurter, frisk citrus, krydderi og balanceret bitterhed.',
   },
@@ -358,7 +356,6 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'Spanien',
     recommendation:
       'Serveres afkølet med is og appelsin. En oplagt rød vermouth-pakke til aperitif, snacks og klassiske cocktails som Negroni og Manhattan.',
-    scores: { sweetness: 3, fruityness: 2, body: 4, spiciness: 4 },
     taste:
       'En blandet rød smagskasse med Sardino Rojo, Tabira og Forzudo Rojo. Tre fyldige spanske vermouther med krydderi, bitterhed, sødme og tydelig aperitif-karakter.',
   },
@@ -379,7 +376,6 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'Spanien',
     recommendation:
       'Serveres godt afkølet med is, citrus eller grøn oliven. En frisk hvid vermouth-pakke til aperitif, terrasseglas og lette cocktails.',
-    scores: { sweetness: 3, fruityness: 3, body: 3, spiciness: 2 },
     taste:
       'En blandet hvid smagskasse med Sardino Blanco, Carmeleta Blanco og Forzudo Blanco. Tre friske spanske vermouther med citrus, urter, aromatisk sødme og let bitterhed.',
   },
@@ -400,9 +396,28 @@ export const vermouths: Record<Handle, Vermouth> = {
     origin: 'Spanien',
     recommendation:
       'Serveres afkølet med is og citrus. En oplagt gavepakke eller startpakke til dig, der vil smage rød, hvid og orange vermouth.',
-    scores: { sweetness: 3, fruityness: 3, body: 4, spiciness: 3 },
     taste:
       'En blandet smagskasse med Tabira, Carmeleta Orange og Forzudo Blanco. Fra klassisk rød vermouth fra León til solmoden appelsin fra Valencia og frisk hvid vermouth fra El Bierzo.',
+  },
+  'nytaars-saettet': {
+    alcoholPercentage: '18% / 15%',
+    brand: 'Vermouth.NU',
+    extraImages: [
+      {
+        altText: 'Spritz med appelsin og en skål oliven på et cafébord',
+        url: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/dcc14072-7377-4b69-8715-7e9fb7758800',
+      },
+      {
+        altText: 'Negroni med appelsinskal på en bardisk',
+        url: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/e320c5f1-3b7c-4b6f-b76c-61273e76fc00',
+      },
+    ],
+    image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/5f94709a-84ae-4455-7a93-3c8b4bbb7800',
+    origin: 'Piemonte og Valencia',
+    recommendation:
+      'Skænk en spritz med Carmeleta Orange, bobler og danskvand som velkomstdrink, eller giv en mimosa et skvæt Carmeleta Orange. Foretrækker du en bitter aperitif, så rør en Negroni af lige dele 7 Artemisiæ, gin og Campari med is. Pynt med appelsinskal.',
+    taste:
+      '7 Artemisiæ er en rød vermouth med markant bitterhed, friske urter og livlig syre. Carmeleta Orange smager af solmodne appelsiner med et strejf af vanilje og en let bitter eftersmag.',
   },
   tabira: {
     alcoholPercentage: '15%',

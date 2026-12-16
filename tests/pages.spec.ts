@@ -130,6 +130,7 @@ const catalogVariants = {
   'mix-red': [{ sku: 'mix-red-3bottles-pack', label: 'Pakke — 3 flasker' }],
   'mix-white': [{ sku: 'mix-white-3bottles-pack', label: 'Pakke — 3 flasker' }],
   'mix-trio': [{ sku: 'mix-trio-3bottles-pack', label: 'Pakke — 3 flasker' }],
+  'nytaars-saettet': [{ sku: 'nytaars-saettet-2x75cl-pack', label: 'Pakke — 2 × 75 cl' }],
   tabira: [{ sku: 'tabira-100cl-bottle', label: 'Flaske — 100 cl' }],
 } satisfies Record<keyof typeof vermouths, Array<{ sku: string; label: string }>>
 
@@ -228,6 +229,20 @@ test.describe('cancellation request flow', () => {
 })
 
 test.describe('product detail pages', () => {
+  test('Nytårs Sættet shows both strengths and photos without tasting sliders', async ({
+    page,
+  }) => {
+    await page.goto('/shop/nytaars-saettet')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
+    await expect(page.locator('main section').first()).toContainText(
+      'Pakke · 2 × 75 cl · 18% / 15%',
+    )
+    for (const { altText } of vermouths['nytaars-saettet'].extraImages) {
+      await expect(page.getByRole('img', { name: altText })).toBeVisible()
+    }
+    await expect(page.getByText('Krydret', { exact: true })).toHaveCount(0)
+  })
+
   test('opens 7 Artemisiæ from Shop and shows the tasting profile and photos', async ({ page }) => {
     const productPath = '/shop/7-artemisiae?variant=7-artemisiae-75cl-bottle'
     await page.goto('/shop')
