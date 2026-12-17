@@ -130,6 +130,7 @@ const catalogVariants = {
   'mix-red': [{ sku: 'mix-red-3bottles-pack', label: 'Pakke — 3 flasker' }],
   'mix-white': [{ sku: 'mix-white-3bottles-pack', label: 'Pakke — 3 flasker' }],
   'mix-trio': [{ sku: 'mix-trio-3bottles-pack', label: 'Pakke — 3 flasker' }],
+  'nytaars-saettet': [{ sku: 'nytaars-saettet-2x75cl-pack', label: 'Pakke — 2 × 75 cl' }],
   tabira: [{ sku: 'tabira-100cl-bottle', label: 'Flaske — 100 cl' }],
 } satisfies Record<keyof typeof vermouths, Array<{ sku: string; label: string }>>
 
@@ -228,6 +229,27 @@ test.describe('cancellation request flow', () => {
 })
 
 test.describe('product detail pages', () => {
+  test('Nytårs Sættet keeps an empty square between photos only on desktop', async ({ page }) => {
+    await page.goto('/shop/nytaars-saettet')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
+    await expect(page.locator('main section').first()).toContainText(
+      'Pakke · 2 × 75 cl · 18% / 15%',
+    )
+    const [first, second] = vermouths['nytaars-saettet'].extraImages
+    const squares = page
+      .getByRole('list')
+      .filter({ has: page.getByRole('img', { name: first.altText }) })
+      .getByRole('listitem')
+    await expect(squares.first().getByRole('img', { name: first.altText })).toBeVisible()
+    await expect(squares.nth(1)).toBeVisible()
+    await expect(squares.nth(1)).toBeEmpty()
+    await expect(squares.nth(2).getByRole('img', { name: second.altText })).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(squares).toHaveCount(2)
+    await expect(squares.last().getByRole('img', { name: second.altText })).toBeVisible()
+  })
+
   test('opens 7 Artemisiæ from Shop and shows the tasting profile and photos', async ({ page }) => {
     const productPath = '/shop/7-artemisiae?variant=7-artemisiae-75cl-bottle'
     await page.goto('/shop')
@@ -264,6 +286,11 @@ test.describe('product detail pages', () => {
           new RegExp(`/shop/${handle}\\?variant=${encodeURIComponent(sku)}$`),
         )
         await expect(page.locator('input[name="variant_id"]')).not.toHaveValue('')
+        const productName = await page.getByRole('heading', { level: 1 }).innerText()
+        const unitPrice = await page
+          .getByTestId('quantity-total')
+          .getByText(/\/stk\.$/)
+          .innerText()
 
         const cartAction = page.waitForResponse(
           (response) =>
@@ -276,7 +303,16 @@ test.describe('product detail pages', () => {
         expect(cartActionResponse.ok()).toBe(true)
 
         await cartNavigation
-        await expect(page.locator('li:visible').filter({ hasText: label })).toHaveCount(1)
+        const cartItem = page.locator('li.cart-item:visible').filter({
+          has: page.getByText(productName, { exact: true }),
+        })
+        await expect(cartItem).toHaveCount(1)
+        await expect(cartItem.getByText(label, { exact: true })).toBeVisible()
+        const appliedPrice = cartItem
+          .getByTestId('cart-unit-price')
+          .getByRole('listitem')
+          .filter({ hasNot: page.locator('s') })
+        await expect(appliedPrice).toContainText(unitPrice)
       })
     }
   }

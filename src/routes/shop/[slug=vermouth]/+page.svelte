@@ -527,8 +527,12 @@
       sizes="(max-width: 400px) 100vw, (max-width: 800px) 50vw, 33vw"
     />
   </li>
-  <li class="relative aspect-square flex flex-col justify-center border-x border-black">
-    <ProductSliders {scores} />
+  <li
+    class="relative aspect-square flex flex-col justify-center border-x border-black max-lg:empty:hidden"
+  >
+    {#if scores}
+      <ProductSliders {scores} />
+    {/if}
   </li>
   <li class="relative aspect-square">
     <img
