@@ -286,6 +286,11 @@ test.describe('product detail pages', () => {
           new RegExp(`/shop/${handle}\\?variant=${encodeURIComponent(sku)}$`),
         )
         await expect(page.locator('input[name="variant_id"]')).not.toHaveValue('')
+        const productName = await page.getByRole('heading', { level: 1 }).innerText()
+        const unitPrice = await page
+          .getByTestId('quantity-total')
+          .getByText(/\/stk\.$/)
+          .innerText()
 
         const cartAction = page.waitForResponse(
           (response) =>
@@ -298,7 +303,16 @@ test.describe('product detail pages', () => {
         expect(cartActionResponse.ok()).toBe(true)
 
         await cartNavigation
-        await expect(page.locator('li:visible').filter({ hasText: label })).toHaveCount(1)
+        const cartItem = page.locator('li.cart-item:visible').filter({
+          has: page.getByText(productName, { exact: true }),
+        })
+        await expect(cartItem).toHaveCount(1)
+        await expect(cartItem.getByText(label, { exact: true })).toBeVisible()
+        const appliedPrice = cartItem
+          .getByTestId('cart-unit-price')
+          .getByRole('listitem')
+          .filter({ hasNot: page.locator('s') })
+        await expect(appliedPrice).toContainText(unitPrice)
       })
     }
   }
