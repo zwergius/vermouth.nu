@@ -229,6 +229,83 @@ test.describe('cancellation request flow', () => {
 })
 
 test.describe('product detail pages', () => {
+  test('shows all award sources, including combined medals and scores, once', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo')
+    const section = page.locator('section.split-content')
+    const results = section.getByRole('list', { name: 'Udmærkelser og vurderinger' })
+    await expect(results.getByRole('listitem')).toHaveCount(4)
+    expect(
+      await results
+        .locator('img')
+        .evaluateAll((icons) => icons.map((icon) => icon.getAttribute('src'))),
+    ).toEqual([
+      '/awards/spirits-selection-2017-grand-gold.png',
+      '/awards/iwsc-2018-silver-outstanding.jpg',
+      '/awards/points.svg',
+      '/awards/london-bronze-2022.svg',
+    ])
+    await expect(results.locator('strong')).toHaveText([
+      'Grand Gold · 2017',
+      'Sølv · 2018',
+      '92 point · 2018',
+      'Bronze · 70 point · 2022',
+    ])
+    await expect(results.getByText('Silver Outstanding')).toBeVisible()
+    await expect(results.locator('img').nth(1)).toHaveCSS('mask-image', /iwsc-2018-mask\.svg/)
+    await expect(results.getByRole('link', { name: /Spirits Selection/ })).toHaveAttribute(
+      'href',
+      'https://results.spiritsselection.com/en/results/2017/112492-vermouth-forzudo',
+    )
+    await expect(results.getByRole('link', { name: 'London Spirits Competition' })).toHaveAttribute(
+      'href',
+      'https://londonspiritscompetition.com/en/winner-brands/spirits/2022/forzudo-food-drinks-s-l--2620/vermouth-forzudo-rojo-4906.htm',
+    )
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(async () => {
+        const [list, bottle, buy] = await Promise.all([
+          results.boundingBox(),
+          section.getByRole('img', { name: /Forzudo Rojo/ }).boundingBox(),
+          section.getByRole('button', { name: 'LÆG I KURV' }).boundingBox(),
+        ])
+        if (!list || !bottle || !buy) throw new Error(`Product layout incomplete at ${width}px`)
+        expect(list.y).toBeGreaterThanOrEqual(bottle.y + bottle.height)
+        if (width < 1024) expect(list.y).toBeGreaterThan(buy.y + buy.height)
+        else expect(list.x + list.width).toBeLessThan(buy.x)
+      }).toPass({ timeout: 3000 })
+    }
+  })
+
+  test('links Tabira’s silver medal to Meoriga’s CINVE award announcement', async ({ page }) => {
+    await page.goto('/shop/tabira')
+    const issuer = page.getByRole('link', { name: 'CINVE', exact: true })
+    await expect(issuer).toHaveAttribute(
+      'href',
+      'https://www.meoriga.com/3-premios-cinve-2019-para-vermut-esencia-tabira-esencia-27-semidulce-y-esencia-33-rosado-prieto-picudo/',
+    )
+    await expect(issuer).not.toHaveAttribute('target')
+  })
+
+  test('keeps customer stars separate from professional awards', async ({ page }) => {
+    const results = page.locator('section.split-content').getByRole('list', {
+      name: 'Udmærkelser og vurderinger',
+    })
+    await page.goto('/shop/sardino-blanco')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sardino Blanco')
+    await expect(results).toHaveCount(0)
+    await page.goto('/shop/carmeleta-blanco')
+    await expect(results.getByRole('listitem')).toHaveCount(2)
+    await expect(results.getByRole('link')).toHaveText([
+      'Vermuts & Blues de Montserrat',
+      'Guía Peñín',
+    ])
+    await expect(results.locator('strong')).toHaveText(['Præmie · 2023', '91 point · 2020'])
+    await expect(results.getByRole('link', { name: 'Guía Peñín' })).toHaveAttribute(
+      'href',
+      'https://guiapenin.wine/guide/vermouth/carmeleta_bianco_b/es',
+    )
+  })
+
   test('Nytårs Sættet keeps an empty square between photos only on desktop', async ({ page }) => {
     await page.goto('/shop/nytaars-saettet')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
@@ -255,6 +332,16 @@ test.describe('product detail pages', () => {
     await page.goto('/shop')
     await page.locator(`main a[href="${productPath}"]`).click()
     await expect(page).toHaveURL(productPath)
+    await expect(page.locator('section.split-content .results img')).toHaveAttribute(
+      'src',
+      '/awards/silver.svg',
+    )
+    await expect(
+      page.getByRole('link', { name: 'World Vermouth Awards', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025',
+    )
 
     for (const { altText } of vermouths['7-artemisiae'].extraImages) {
       await expect(page.getByRole('img', { name: altText })).toBeVisible()
@@ -354,6 +441,8 @@ test.describe('product detail pages', () => {
     await expect(page.locator('input[name="variant_id"]')).toHaveValue('variant_test_sardino_rojo')
 
     const bibVariant = page.getByRole('radio', { name: /Bag-in-Box · 5 L/ })
+    // Measure the scroll position after web fonts have settled the product layout.
+    await page.evaluate(() => document.fonts.ready)
     await bibVariant.scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollBy(0, -100))
     const scrollPosition = await page.evaluate(() => window.scrollY)

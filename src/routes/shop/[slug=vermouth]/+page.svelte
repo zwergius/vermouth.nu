@@ -29,7 +29,7 @@
   import { formatPrice } from '$lib/helpers/numbers'
   import { Form, QuantitySelector, RadioGroup } from '$lib/components/form-controls'
   import Marquee from '$lib/components/marquee.svelte'
-  import { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
+  import ProductAwards, { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
   import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import ProductSliders from '$lib/components/product-sliders.svelte'
   import Seo from '$lib/components/SEO.svelte'
@@ -50,6 +50,7 @@
   const { cart, locale, product, purchasesPaused, region } = $derived(data)
   const {
     alcoholPercentage,
+    awards,
     extraImages,
     image,
     origin,
@@ -296,8 +297,13 @@
 
 <Marquee text="{product.title} //" theme="red"></Marquee>
 
-<section class="split-content border-b border-black lg:flex-row-reverse">
-  <div class="copy">
+<section
+  class={[
+    'split-content border-b border-black',
+    awards?.length ? 'lg:grid lg:grid-cols-2' : 'lg:flex-row-reverse',
+  ]}
+>
+  <div class="copy lg:col-start-2 lg:row-start-1 lg:row-span-2">
     <div class="float-right ml-4 h-20 w-20">
       {#if priceDisplay?.savingsPercent}
         <div
@@ -491,7 +497,10 @@
     <p class="text-sm">{recommendation}</p>
   </div>
   <div
-    class="border-b border-black lg:border-0 py-10 lg:py-20 flex justify-center w-full lg:basis-1/2"
+    class={[
+      'border-b border-black lg:border-0 py-10 flex justify-center w-full lg:basis-1/2',
+      awards?.length ? 'lg:pt-20 lg:pb-0 lg:items-end' : 'lg:py-20',
+    ]}
   >
     <div class="aspect-square w-full max-w-[896px] lg:mx-auto">
       {#key variant.sku}
@@ -507,6 +516,11 @@
       {/key}
     </div>
   </div>
+  {#if awards?.length}
+    <div class="order-first px-4 pb-11 md:px-11 lg:order-last lg:pt-6 lg:pb-20">
+      <ProductAwards {awards} detailed />
+    </div>
+  {/if}
 </section>
 
 <ul class="lg:grid lg:grid-cols-3 border-b border-black overflow-visible">
