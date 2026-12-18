@@ -4,7 +4,7 @@
   import { squareSrcSet } from '$lib/helpers/images'
   import { getVariantGridItems } from '$lib/helpers/product-variants'
   import Marquee from '$lib/components/marquee.svelte'
-  import ProductGridItem from '$lib/components/product-grid-item.svelte'
+  import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import Seo from '$lib/components/SEO.svelte'
   import Hero from '$lib/components/hero.svelte'
   import { resolve } from '$app/paths'
@@ -71,7 +71,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each favoriteVariants as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 

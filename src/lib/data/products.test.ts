@@ -6,6 +6,54 @@ describe('static product data', () => {
     expect(getVermouth('sardino-rojo')).toBe(vermouths['sardino-rojo'])
   })
 
+  it('keeps medal and points from one competition in a single result', () => {
+    const london = vermouths['forzudo-blanco'].awards?.filter(
+      (award) => award.issuer === 'London Spirits Competition',
+    )
+    expect(london).toEqual([
+      expect.objectContaining({ kind: 'medal', medal: 'Bronze', points: 75, year: 2022 }),
+    ])
+  })
+
+  it('only lists professional results with sources in the static catalog', () => {
+    for (const product of Object.values(vermouths)) {
+      for (const award of product.awards ?? []) {
+        expect(new URL(award.sourceUrl).protocol).toBe('https:')
+        expect(['medal', 'score', 'prize']).toContain(award.kind)
+      }
+    }
+    expect(vermouths['sardino-blanco'].awards).toBeUndefined()
+    expect(vermouths['sardino-rojo'].awards).toEqual([
+      expect.objectContaining({ kind: 'score', issuer: 'Nicks Wine Merchants', points: 90 }),
+    ])
+    expect(vermouths.tabira.awards).toEqual([
+      expect.objectContaining({
+        kind: 'medal',
+        issuer: 'CINVE',
+        year: 2019,
+        medal: 'Sølv',
+      }),
+    ])
+  })
+
+  it.each([
+    ['forzudo-rojo', 92, 2018, 'forzudo_rojo_r'],
+    ['forzudo-blanco', 91, 2018, 'forzudo_blanco_b'],
+    ['carmeleta-orange', 90, 2020, 'carmeleta_orange_b'],
+    ['carmeleta-blanco', 91, 2020, 'carmeleta_bianco_b'],
+    ['carmeleta-rosso', 91, 2020, 'carmeleta_rosso_ro'],
+  ] as const)('links %s to its own Peñín score and tasting year', (handle, points, year, entry) => {
+    const scores = vermouths[handle].awards?.filter((award) => award.issuer === 'Guía Peñín')
+    expect(scores).toEqual([
+      expect.objectContaining({
+        kind: 'score',
+        points,
+        year,
+        sourceUrl: `https://guiapenin.wine/guide/vermouth/${entry}/es`,
+      }),
+    ])
+  })
+
   it('provides bottle and lifestyle photos for 7 Artemisiæ', () => {
     const product = getVermouth('7-artemisiae')
     expect(product?.variantImages?.['7-artemisiae-75cl-bottle']?.url).toBe(product?.image)
@@ -28,8 +76,9 @@ describe('static product data', () => {
     'mix-white',
     'mix-trio',
     'nytaars-saettet',
-  ] as const)('omits shared tasting scores for the %s package', (handle) => {
+  ] as const)('omits shared tasting scores and awards for the %s package', (handle) => {
     expect(vermouths[handle].scores).toBeUndefined()
+    expect(vermouths[handle].awards).toBeUndefined()
   })
 
   it.each([undefined, null, '', 'removed-product'])('rejects an unknown handle %s', (handle) => {

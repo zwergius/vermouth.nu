@@ -72,6 +72,7 @@
   },
   "dependencies": {
     "@medusajs/js-sdk": "^2.13.1",
-    "@medusajs/types": "^2.13.1"
+    "@medusajs/types": "^2.13.1",
+    "interestfor": "^1.0.14"
   }
 }

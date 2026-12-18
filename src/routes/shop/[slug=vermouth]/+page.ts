@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types'
-import { vermouths } from '$lib/data/products'
+import { vermouths, type ReviewSummary } from '$lib/data/products'
 import {
   getDefaultVariant,
   getEligibleVariants,
@@ -17,10 +17,8 @@ type ProductReview = {
   created_at: string
 }
 
-type ProductReviewsResponse = {
+type ProductReviewsResponse = ReviewSummary & {
   reviews: ProductReview[]
-  average_rating: number
-  review_count: number
   count: number
   limit: number
   offset: number

@@ -66,9 +66,15 @@ it('puts Sardino first in red and white, and Blandet Rød first in packages', ()
   expect(categories.red[0].handle).toBe('forzudo-rojo')
 })
 
-function renderShop(categories: ComponentProps<typeof Shop>['data']['categories']) {
+type ShopData = ComponentProps<typeof Shop>['data']
+
+function renderShop(
+  categories: ShopData['categories'],
+  reviewSummaries: ShopData['reviewSummaries'] = {},
+) {
   const data: Partial<ComponentProps<typeof Shop>['data']> = {
     categories,
+    reviewSummaries,
     locale: 'da-DK',
     region: { currency_code: 'dkk' } as HttpTypes.StoreRegion,
   }
@@ -76,6 +82,29 @@ function renderShop(categories: ComponentProps<typeof Shop>['data']['categories'
     props: { params: {}, data: data as ComponentProps<typeof Shop>['data'] },
   })
 }
+
+it('renders ratings for both sizes on the server, reserving the first three slots for awards', () => {
+  const { body } = renderShop(
+    {
+      red: [product('sardino-rojo', 1, 2), product('forzudo-rojo')],
+      white: [product('sardino-blanco')],
+      other: [product('carmeleta-orange')],
+      packs: [],
+    },
+    {
+      'sardino-rojo': { average_rating: 4.25, review_count: 4 },
+      'forzudo-rojo': { average_rating: 3, review_count: 1 },
+      'carmeleta-orange': { average_rating: 5, review_count: 1 },
+    },
+  )
+  expect(body.match(/href="[^"]+#product-reviews"/g)).toHaveLength(3)
+  for (const sku of ['sardino-rojo-0', 'sardino-rojo-1']) {
+    expect(body).toContain(`href="/shop/sardino-rojo?variant=${sku}#product-reviews"`)
+  }
+  expect(body.match(/4,3\/5 – 4 anmeldelser på Vermouth.nu/g)).toHaveLength(2)
+  expect(body).toContain('5/5 – 1 anmeldelse på Vermouth.nu')
+  expect(body).not.toContain('3/5 – 1 anmeldelse på Vermouth.nu')
+})
 
 function renderProductOrder(products: HttpTypes.StoreProduct[]) {
   const { body } = renderShop({ red: products, white: [], other: [], packs: [] })

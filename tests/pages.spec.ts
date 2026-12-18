@@ -473,11 +473,18 @@ test.describe('product detail pages', () => {
 
     await expect(page).toHaveURL(/\/shop\/sardino-rojo\?variant=sardino-rojo-75cl-bottle$/)
     await expect(page.locator('#product-review-list > li')).toHaveCount(2)
-    await expect(page.getByRole('link', { name: '4 anmeldelser' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: '4 anmeldelser', exact: true })).toHaveAttribute(
       'href',
       '#product-reviews',
     )
     await expect(page.getByRole('link', { name: 'Læs 4 anmeldelser' })).toHaveCount(0)
+    await page.getByRole('link', { name: '4 anmeldelser', exact: true }).click()
+    await expect(page).toHaveURL(/#product-reviews$/)
+    const average = page.locator('#product-reviews [aria-label$="ud af 5 stjerner"]').first()
+    await expect(average).toHaveText(/4[.,]5\/5/)
+    await expect(average).toBeInViewport()
+    const header = (await page.locator('header').boundingBox())!
+    expect((await average.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
     await expect(page.getByRole('button', { name: 'VIS FLERE (2)' })).toBeVisible()
     expect(reviewRequests[0]).toEqual({ limit: '2', offset: '0' })
 

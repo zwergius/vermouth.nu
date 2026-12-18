@@ -29,7 +29,8 @@
   import { formatPrice } from '$lib/helpers/numbers'
   import { Form, QuantitySelector, RadioGroup } from '$lib/components/form-controls'
   import Marquee from '$lib/components/marquee.svelte'
-  import ProductGridItem from '$lib/components/product-grid-item.svelte'
+  import { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
+  import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import ProductSliders from '$lib/components/product-sliders.svelte'
   import Seo from '$lib/components/SEO.svelte'
   import { afterNavigate, goto } from '$app/navigation'
@@ -122,14 +123,8 @@
   )
   const reviews = $derived(data.reviews)
   const visibleReviews = $derived(data.reviews.reviews)
-  const averageRating = $derived(Math.round(reviews.average_rating * 10) / 10)
-  const formattedAverageRating = $derived(
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(averageRating),
-  )
+  const { formattedAverageRating, reviewCountLabel } = $derived(reviewLabels(reviews, locale))
   const hasReviews = $derived(reviews.review_count > 0)
-  const reviewCountLabel = $derived(
-    `${reviews.review_count} ${reviews.review_count === 1 ? 'anmeldelse' : 'anmeldelser'}`,
-  )
   const visibleReviewCount = $derived(reviews.offset + visibleReviews.length)
   const remainingReviewCount = $derived(Math.max(reviews.review_count - visibleReviewCount, 0))
   const hasMoreReviews = $derived(remainingReviewCount > 0)
@@ -550,7 +545,7 @@
 
 {#if hasReviews}
   <section
-    class="border-b border-black px-11 py-12 text-brand-blue lg:px-20 lg:py-20 2xl:px-32"
+    class="scroll-mt-[var(--header-height)] border-b border-black px-11 py-12 text-brand-blue lg:px-20 lg:py-20 2xl:px-32"
     id="product-reviews"
   >
     <div class="mb-12 flex items-end justify-between gap-6 border-b border-black pb-5">
@@ -629,7 +624,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each red as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -637,7 +638,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each white as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -645,7 +652,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each other as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -653,7 +666,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each packs as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
