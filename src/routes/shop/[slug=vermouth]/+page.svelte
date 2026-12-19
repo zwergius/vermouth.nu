@@ -327,7 +327,7 @@
     <div class="float-right ml-4 h-20 w-20">
       {#if priceDisplay?.savingsPercent}
         <div
-          class="quantity-savings flex size-16 flex-col items-center justify-center rounded-full bg-brand-blue text-center text-xs font-bold leading-tight text-white md:size-20"
+          class="quantity-savings flex size-16 flex-col items-center justify-center rounded-full bg-white text-center text-xs font-bold leading-tight text-brand-red md:size-20"
           data-testid="quantity-savings"
           role="status"
           aria-label="Spar {priceDisplay.savingsPercent}%"
@@ -557,7 +557,7 @@
     />
   </li>
   <li
-    class="relative aspect-square flex flex-col justify-center border-x border-black max-lg:empty:hidden"
+    class="relative aspect-square flex flex-col justify-center border-x border-black max-lg:empty:hidden sm:max-lg:aspect-auto sm:max-lg:py-10"
   >
     {#if scores}
       <ProductSliders {scores} />

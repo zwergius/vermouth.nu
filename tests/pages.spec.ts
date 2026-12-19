@@ -346,6 +346,29 @@ test.describe('product detail pages', () => {
     )
   })
 
+  test('keeps the flavour sliders compact between the photos on tablets', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo')
+    const panel = page.getByRole('listitem').filter({ has: page.getByText('Tør', { exact: true }) })
+    await expect(panel.getByText('Krydret', { exact: true })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [768, 900, 1023, 1024, 1180]) {
+      await page.setViewportSize({ width, height: 1100 })
+      const gaps = await panel.evaluate((node) => {
+        const box = node.getBoundingClientRect()
+        const labels = Array.from(node.querySelectorAll('span'), (label) =>
+          label.getBoundingClientRect(),
+        )
+        return {
+          above: labels[0].top - box.top,
+          below: box.bottom - labels[labels.length - 1].bottom,
+          inside: labels.every((label) => label.left >= box.left && label.right <= box.right),
+        }
+      })
+      expect(gaps.inside, `all labels fit at ${width}px`).toBe(true)
+      expect(Math.max(gaps.above, gaps.below)).toBeLessThan(100)
+    }
+  })
+
   test('Nytårs Sættet keeps an empty square between photos only on desktop', async ({ page }) => {
     await page.goto('/shop/nytaars-saettet')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
