@@ -97,9 +97,9 @@
             {#if optionContent}
               {@render optionContent(option)}
             {:else}
-              <div class="flex justify-between gap-3 font-semibold">
+              <div class="option-heading flex justify-between gap-x-3 font-semibold">
                 <p>{label}</p>
-                <p class="ml-auto whitespace-nowrap text-right">{price}</p>
+                <p class="whitespace-nowrap text-right">{price}</p>
               </div>
               <p>{description}</p>
             {/if}
@@ -137,6 +137,17 @@
 
   fieldset.custom-content label {
     padding-block: 0.75rem;
+  }
+
+  fieldset.responsive-grid li {
+    container-type: inline-size;
+  }
+
+  @container (width < 18rem) {
+    fieldset.responsive-grid .option-heading {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   @media (min-width: 1024px) {

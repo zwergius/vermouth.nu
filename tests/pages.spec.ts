@@ -404,21 +404,32 @@ test.describe('product detail pages', () => {
     }
   }
 
-  test('format labels fill their cards when the two options wrap differently', async ({ page }) => {
+  test('narrow format cards put the price below the complete format name', async ({ page }) => {
     await page.goto('/shop/forzudo-rojo?variant=forzudo-rojo-100cl-bottle')
     const cards = page.getByRole('group', { name: 'Vælg format' }).getByRole('listitem')
     await expect(cards).toHaveCount(2)
     await page.evaluate(() => document.fonts.ready)
 
-    for (const width of [1110, 1024]) {
+    for (const width of [390, 1024, 1110, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      const fillsCards = await cards.evaluateAll((items) =>
-        items.every((item) => {
+      const layouts = await cards.evaluateAll((items) =>
+        items.map((item) => {
           const label = item.querySelector('label')!
-          return label.offsetHeight === item.clientHeight && label.offsetWidth === item.clientWidth
+          const [format, price] = label.querySelectorAll('p')
+          return {
+            fillsCard:
+              label.offsetHeight === item.clientHeight && label.offsetWidth === item.clientWidth,
+            singleLine: format.offsetHeight === parseFloat(getComputedStyle(format).lineHeight),
+            pricePosition: price.offsetTop === format.offsetTop ? 'beside' : 'below',
+          }
         }),
       )
-      expect(fillsCards, `format labels fit their cards at ${width}px`).toBe(true)
+      const expected = {
+        fillsCard: true,
+        singleLine: true,
+        pricePosition: width === 390 || width === 1440 ? 'beside' : 'below',
+      }
+      expect(layouts, `format cards at ${width}px`).toEqual([expected, expected])
     }
   })
 
