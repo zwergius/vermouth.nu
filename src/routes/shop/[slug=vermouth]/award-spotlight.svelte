@@ -1,10 +1,34 @@
 <script lang="ts">
   import type { ProductAward } from '$lib/data/products'
+  import { reduced_motion } from '$lib/actions/reduced-motion'
   import AwardIcon, { awardResult } from '$lib/components/award-icon.svelte'
 
+  const ROTATION_INTERVAL_MS = 7_000
   const { awards }: { awards: ProductAward[] } = $props()
   let active = $state(0)
   let track: HTMLDivElement
+  let inView = $state(false)
+  let hovering = $state(false)
+  let paused = $state(false)
+  let visibilityState = $state<DocumentVisibilityState>()
+  const canRotate = $derived(awards.length > 1 && !$reduced_motion)
+  const rotating = $derived(
+    canRotate && inView && visibilityState === 'visible' && !hovering && !paused,
+  )
+
+  function scheduleNextAward(element: HTMLDivElement) {
+    if (!rotating) return
+
+    const next = (active + 1) % awards.length
+    const timer = window.setTimeout(() => {
+      // Avoid scrolling backwards through every medal when the last one wraps.
+      element.scrollTo({
+        left: next * element.clientWidth,
+        behavior: next === 0 ? 'instant' : 'auto',
+      })
+    }, ROTATION_INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }
 
   function setupSlides(element: HTMLDivElement) {
     track = element
@@ -14,10 +38,25 @@
     )
     if (linked !== -1) track.scrollTo({ left: linked * track.clientWidth, behavior: 'instant' })
     updateActiveSlide()
+
+    if (awards.length < 2) return
+    const observer = new IntersectionObserver(
+      ([entry]) => (inView = entry.intersectionRatio >= 0.5),
+      { threshold: 0.5 },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
   }
 
-  function show(index: number) {
+  function selectAward(index: number) {
+    paused = true
     track.scrollTo({ left: index * track.clientWidth })
+  }
+
+  function toggleRotation() {
+    paused = !paused
+    // Play should work even while the pointer is still over the control.
+    hovering = false
   }
 
   function updateActiveSlide() {
@@ -26,14 +65,41 @@
   }
 </script>
 
+<svelte:document bind:visibilityState />
+
 <section
   id="award-results"
   aria-label="Udmærkelser og vurderinger"
   aria-roledescription={awards.length > 1 ? 'karrusel' : undefined}
   class="relative scroll-mt-[var(--header-height)] border-b border-black bg-brand-blue text-white"
+  onpointerenter={() => (hovering = true)}
+  onpointerleave={() => (hovering = false)}
 >
+  {#if canRotate}
+    <button
+      type="button"
+      class="absolute bottom-8 right-3 grid size-11 place-items-center rounded-full text-white/80 hover:text-white focus-visible:outline md:bottom-10 md:right-8"
+      aria-label={paused ? 'Start automatisk visning' : 'Sæt automatisk visning på pause'}
+      onclick={toggleRotation}
+    >
+      <svg
+        class="pointer-events-none size-6"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5" />
+        {#if paused}
+          <path d="M10 7.5 17 12l-7 4.5Z" />
+        {:else}
+          <path d="M8.5 7.5H11v9H8.5zM13 7.5h2.5v9H13z" />
+        {/if}
+      </svg>
+    </button>
+  {/if}
   <div
     {@attach setupSlides}
+    {@attach scheduleNextAward}
     class="relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth [scrollbar-width:none]"
     onscroll={updateActiveSlide}
   >
@@ -68,6 +134,7 @@
               class="underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline"
               href={award.sourceUrl}
               rel="external noopener"
+              onfocus={() => (paused = true)}
             >
               {award.kind === 'score' && !award.caption ? 'Se vurderingen' : award.issuer}<span
                 aria-hidden="true">&nbsp;↗</span
@@ -86,7 +153,8 @@
           aria-label="Vis {award.issuer}"
           aria-controls="award-result-{index}"
           aria-current={index === active ? 'true' : undefined}
-          onclick={() => show(index)}
+          onfocus={() => (paused = true)}
+          onclick={() => selectAward(index)}
           class={[
             'group/award grid size-11 touch-manipulation place-items-center focus-visible:outline',
             index !== active && 'opacity-75 hover:opacity-100',
@@ -111,7 +179,7 @@
         </button>
       {/each}
     </div>
-    <span class="sr-only" role="status"
+    <span class="sr-only" role="status" aria-live={rotating ? 'off' : 'polite'}
       >{active + 1} af {awards.length} · {awards[active]?.issuer}</span
     >
   {/if}

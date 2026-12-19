@@ -270,7 +270,7 @@ test.describe('product detail pages', () => {
       header.y + header.height,
     )
     const score = results.getByRole('button', { name: 'Vis Guía Peñín' })
-    await expect(results.getByRole('button')).toHaveCount(4)
+    await expect(results.getByRole('button', { name: /^Vis / })).toHaveCount(4)
     await expect(score.locator('img')).toHaveAttribute('src', '/awards/points-on-blue.svg')
     await expect(results.locator('#award-result-3 img')).toHaveAttribute(
       'src',
@@ -284,6 +284,62 @@ test.describe('product detail pages', () => {
     await score.press('Enter')
     await expect(results.getByRole('heading', { name: /92 point/ })).toBeInViewport()
     await expect(score).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('rotates visible awards and lets shoppers pause, select and resume', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('/shop/forzudo-rojo', { waitUntil: 'networkidle' })
+    const results = page.locator('#award-results')
+    const status = results.getByRole('status')
+    const pause = results.getByRole('button', { name: 'Sæt automatisk visning på pause' })
+    const play = results.getByRole('button', { name: 'Start automatisk visning' })
+    await expect(pause).toBeVisible()
+    await page.clock.fastForward(8_000)
+    await expect(status).toHaveText(/^1 af 4/)
+
+    await results.scrollIntoViewIfNeeded()
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await page.clock.fastForward(5_000)
+    await expect(status).toHaveText(/^1 af 4/)
+    await page.clock.fastForward(2_000)
+    await expect(status).toHaveText(/^2 af 4/)
+
+    await pause.click()
+    await page.mouse.move(8, 8)
+    await expect(play).toBeVisible()
+    await page.clock.fastForward(8_000)
+    await expect(status).toHaveText(/^2 af 4/)
+    await results.getByRole('button', { name: 'Vis Guía Peñín' }).click()
+    await expect(status).toHaveText(/^4 af 4/)
+    await play.click()
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await page.clock.fastForward(7_000)
+    await expect(status).toHaveText(/^1 af 4/)
+
+    await page.mouse.move(8, 8)
+    await results.hover()
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    await page.clock.fastForward(8_000)
+    await expect(status).toHaveText(/^1 af 4/)
+    await page.mouse.move(8, 8)
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await results.getByRole('link').first().focus()
+    await expect(play).toBeVisible()
+    await page.clock.fastForward(8_000)
+    await expect(status).toHaveText(/^1 af 4/)
+  })
+
+  test('keeps award navigation manual with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.clock.install()
+    await page.goto('/shop/forzudo-rojo#award-result-3', { waitUntil: 'networkidle' })
+    const results = page.locator('#award-results')
+    await expect(results.getByRole('button', { name: /automatisk visning/ })).toHaveCount(0)
+    await expect(results.getByRole('status')).toHaveText(/^4 af 4/)
+    await page.clock.fastForward(15_000)
+    await expect(results.getByRole('status')).toHaveText(/^4 af 4/)
+    await results.getByRole('button', { name: /Vis Spirits Selection/ }).click()
+    await expect(results.getByRole('status')).toHaveText(/^1 af 4/)
   })
 
   test('the medal stack sticks below the header only within the bottle image', async ({ page }) => {
