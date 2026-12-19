@@ -27,6 +27,7 @@ export interface Vermouth {
   image: string
   brand: string
   origin: string
+  packageContents?: Handle[]
   recommendation: string
   scores?: { body: number; fruityness: number; spiciness: number; sweetness: number }
   taste: string
@@ -159,6 +160,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/d3977254-55e5-47f2-5a20-fbb544816800',
     origin: 'El Bierzo Leon, Nordvest Spanien',
+    packageContents: ['forzudo-rojo', 'forzudo-blanco'],
     recommendation:
       'Serveres afkølet med is og citrus. Rojo er oplagt som aperitif eller i Negroni og Manhattan, mens Blanco er frisk, aromatisk og perfekt med grape.',
     taste:
@@ -249,6 +251,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/ad5d1750-dfa9-4aae-0bf3-b86e9b03b600',
     origin: 'Galicien, Nordvestkysten Spanien',
+    packageContents: ['sardino-rojo', 'sardino-blanco'],
     recommendation:
       'Blanco fungerer perfekt som frisk aperitif på terrassen, mens Rojo er oplagt før maden eller i klassiske cocktails som Negroni og Manhattan.',
     taste: 'Blanco er lys, frisk og aromatisk, mens Rojo har mere fylde, krydderi og bitterhed.',
@@ -334,6 +337,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/5f386ebe-dbbf-48d3-ec31-bbf48116eb00',
     origin: 'L’Alquería de la Comtessa Valencia',
+    packageContents: ['carmeleta-orange', 'carmeleta-rosso', 'carmeleta-blanco'],
     recommendation:
       'Serveres afkølet med is og citrus. Orange er oplagt som frisk spritz, Rosso passer perfekt til Negroni og Manhattan, og Blanco er en lys aperitif til lange dage i solen.',
     taste:
@@ -354,6 +358,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/03ff1c99-011f-4978-736f-7e56cc30be00',
     origin: 'Spanien',
+    packageContents: ['sardino-rojo', 'tabira', 'forzudo-rojo'],
     recommendation:
       'Serveres afkølet med is og appelsin. En oplagt rød vermouth-pakke til aperitif, snacks og klassiske cocktails som Negroni og Manhattan.',
     taste:
@@ -374,6 +379,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/68fe27a7-d137-4474-3de0-9441db70bd00',
     origin: 'Spanien',
+    packageContents: ['sardino-blanco', 'carmeleta-blanco', 'forzudo-blanco'],
     recommendation:
       'Serveres godt afkølet med is, citrus eller grøn oliven. En frisk hvid vermouth-pakke til aperitif, terrasseglas og lette cocktails.',
     taste:
@@ -394,6 +400,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/3a18bbad-4d4e-4ef4-3d55-797154b1fd00',
     origin: 'Spanien',
+    packageContents: ['tabira', 'carmeleta-orange', 'forzudo-blanco'],
     recommendation:
       'Serveres afkølet med is og citrus. En oplagt gavepakke eller startpakke til dig, der vil smage rød, hvid og orange vermouth.',
     taste:
@@ -414,6 +421,7 @@ export const vermouths: Record<Handle, Vermouth> = {
     ],
     image: 'https://imagedelivery.net/rOTc9tKCTQBc9ztkiBTX_w/5f94709a-84ae-4455-7a93-3c8b4bbb7800',
     origin: 'Piemonte og Valencia',
+    packageContents: ['7-artemisiae', 'carmeleta-orange'],
     recommendation:
       'Skænk en spritz med Carmeleta Orange, bobler og danskvand som velkomstdrink, eller giv en mimosa et skvæt Carmeleta Orange. Foretrækker du en bitter aperitif, så rør en Negroni af lige dele 7 Artemisiæ, gin og Campari med is. Pynt med appelsinskal.',
     taste:

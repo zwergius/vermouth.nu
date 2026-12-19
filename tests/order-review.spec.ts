@@ -40,4 +40,47 @@ test.describe('order product review page', () => {
     await expect(firstReviewForm.getByLabel('Email')).toHaveCount(0)
     await expect(firstReviewForm.getByRole('button', { name: 'SEND ANMELDELSE' })).toBeVisible()
   })
+
+  test('reviewing one product leaves the other available now and on return', async ({ page }) => {
+    const url = `/ordrer/${orderId}/anmeld`
+    // Intercept the action, never post a real review for the test order.
+    await page.route('**/ordrer/**', async (route) => {
+      const request = route.request()
+      if (request.method() !== 'POST') return route.continue()
+
+      expect(request.headers()['x-sveltekit-action']).toBe('true')
+      expect(request.url()).toContain('?/submitReview')
+      const fields = new URLSearchParams(request.postData() ?? '')
+      expect(fields.get('rating')).toBe('5')
+      expect(fields.get('line_item_id')).toBeTruthy()
+      const productId = fields.get('product_id')
+      expect(productId).toBeTruthy()
+      await route.fulfill({
+        json: {
+          type: 'success',
+          status: 200,
+          // SvelteKit's enhanced forms expect devalue-encoded action data.
+          data: JSON.stringify([{ productId: 1, success: 2 }, productId, true]),
+        },
+      })
+    })
+
+    // Wait for the order layout to hydrate before exercising the enhanced form.
+    await page.goto(url, { waitUntil: 'networkidle' })
+    const first = page.getByRole('article').first()
+    const second = page.getByRole('article').nth(1)
+    const remaining = second.getByRole('button', { name: 'SEND ANMELDELSE' })
+    await second.getByLabel('Din anmeldelse').fill('Min kladde')
+    await second.getByText('3★').click()
+    await first.getByText('5★').click()
+    await first.getByRole('button', { name: 'SEND ANMELDELSE' }).click()
+    await expect(first.getByRole('status')).toContainText('Tak for din anmeldelse')
+    await expect(remaining).toBeEnabled()
+    await expect(second.getByLabel('Din anmeldelse')).toHaveValue('Min kladde')
+    await expect(second.getByRole('radio', { name: '3 ud af 5 stjerner' })).toBeChecked()
+
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await expect(first.getByRole('status')).toBeVisible()
+    await expect(remaining).toBeEnabled()
+  })
 })

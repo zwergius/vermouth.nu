@@ -55,3 +55,23 @@ UNDERSTORY_CLIENT_SECRET=
 
 Use `.env` locally and set both as secrets in the Cloudflare deployment environment.
 Never prefix them with `PUBLIC_` or commit their values. The experience ID is configured in `src/routes/smagninger/+page.server.ts`.
+
+## Order reviews
+
+The existing `/ordrer/[id]/anmeld` link shows one form per distinct purchased product.
+Customers can submit a subset and return through the same link. The browser remembers
+successful submissions locally, not drafts or customer details. This is a display hint,
+not a cross-device record or a substitute for server validation.
+
+For packages, keep `packageContents` in `src/lib/data/products.ts` in sync with the
+individual Medusa product handles. The form and `submitReview` expand the same list;
+the action checks the product and source line against the order before sending the
+review for moderation. When a bottle was also bought separately, the form uses that
+standalone line and the review retains all verified source lines. If a package member
+cannot be resolved, the page asks the customer to try again later. Verified products
+remain reviewable; the package itself never becomes a fallback.
+
+Run `pnpm test:unit --run 'src/routes/ordrer/[id]/anmeld'` for fixture coverage and
+`pnpm test:integration tests/order-review.spec.ts` with a configured storefront and a
+test order containing at least two distinct products. Playwright intercepts the review
+submission so it does not create a real review.
