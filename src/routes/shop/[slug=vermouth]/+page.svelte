@@ -29,7 +29,9 @@
   import { formatPrice } from '$lib/helpers/numbers'
   import { Form, QuantitySelector, RadioGroup } from '$lib/components/form-controls'
   import Marquee from '$lib/components/marquee.svelte'
-  import ProductAwards, { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
+  import AwardIcon, { awardResult } from '$lib/components/award-icon.svelte'
+  import AwardSpotlight from './award-spotlight.svelte'
+  import { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
   import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import ProductSliders from '$lib/components/product-sliders.svelte'
   import Seo from '$lib/components/SEO.svelte'
@@ -202,10 +204,6 @@
     event.currentTarget.form?.requestSubmit()
   }
 
-  function getRatingPercentage(rating: number) {
-    return `${Math.max(0, Math.min(5, rating)) * 20}%`
-  }
-
   function formatReviewDate(date: string) {
     return new Intl.DateTimeFormat(locale, {
       day: 'numeric',
@@ -286,6 +284,27 @@
   })
 </script>
 
+{#snippet ratingStar(rating: number)}
+  <span
+    role="img"
+    aria-label="{rating} ud af 5 stjerner"
+    class="inline-grid size-12 shrink-0 place-items-center text-[0.875rem] font-bold leading-none text-brand-blue"
+  >
+    <img
+      class="col-start-1 row-start-1 size-full"
+      src="/awards/star.svg"
+      alt=""
+      width="48"
+      height="48"
+    />
+    <span
+      aria-hidden="true"
+      class="col-start-1 row-start-1 translate-y-[0.075em] [text-box:trim-both_cap_alphabetic]"
+      >{Math.round(rating)}</span
+    >
+  </span>
+{/snippet}
+
 <svelte:head>
   <link
     rel="canonical"
@@ -303,13 +322,8 @@
 
 <Marquee text="{product.title} //" theme="red"></Marquee>
 
-<section
-  class={[
-    'split-content border-b border-black',
-    awards?.length ? 'lg:grid lg:grid-cols-2' : 'lg:flex-row-reverse',
-  ]}
->
-  <div class="copy lg:col-start-2 lg:row-start-1 lg:row-span-2">
+<section class="split-content border-b border-black lg:flex-row-reverse">
+  <div class="copy">
     <div class="float-right ml-4 h-20 w-20">
       {#if priceDisplay?.savingsPercent}
         <div
@@ -324,29 +338,14 @@
       {/if}
     </div>
     {#if hasReviews}
-      <div class="mb-1 text-brand-blue">
-        <div class="flex items-center gap-3">
-          <p
-            class="relative inline-block shrink-0 text-base font-bold leading-none tracking-normal"
-            aria-label="{formattedAverageRating} ud af 5 stjerner"
-          >
-            <span aria-hidden="true" class="text-brand-blue/25">★★★★★</span>
-            <span
-              aria-hidden="true"
-              class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap text-brand-blue"
-              style:width={getRatingPercentage(reviews.average_rating)}
-            >
-              ★★★★★
-            </span>
-          </p>
-          <a
-            class="whitespace-nowrap text-xs font-bold text-brand-blue underline underline-offset-2"
-            href="#product-reviews"
-          >
-            {reviewCountLabel}
-          </a>
-        </div>
-      </div>
+      <a
+        class="mb-2 inline-flex items-center gap-2 text-xs font-bold text-brand-blue underline underline-offset-2"
+        aria-label={reviewCountLabel}
+        href="#product-reviews"
+      >
+        {@render ratingStar(reviews.average_rating)}
+        {reviewCountLabel}
+      </a>
     {/if}
     <p class="mb-6 text-xs font-bold">{product.subtitle}</p>
     <div class="mb-6">
@@ -503,11 +502,31 @@
     <p class="text-sm">{recommendation}</p>
   </div>
   <div
-    class={[
-      'border-b border-black lg:border-0 py-10 flex justify-center w-full lg:basis-1/2',
-      awards?.length ? 'lg:pt-20 lg:pb-0 lg:items-end' : 'lg:py-20',
-    ]}
+    id="award-bottle"
+    class="relative flex w-full scroll-mt-[var(--header-height)] justify-center border-b border-black py-10 lg:basis-1/2 lg:items-center lg:border-0 lg:py-20"
   >
+    {#if awards?.length}
+      <div
+        class="pointer-events-none absolute inset-y-[var(--inset)] left-4 z-10 [--inset:1rem] md:[--inset:2.5rem] md:max-lg:left-10 xl:left-auto xl:right-4"
+      >
+        <nav
+          aria-label="Udmærkelser"
+          class="pointer-events-auto sticky top-[calc(var(--header-height)+var(--inset))] flex flex-col gap-2 [--seal:clamp(2.875rem,10vw,4.75rem)] md:gap-4"
+        >
+          {#each awards as award, index (award.sourceUrl)}
+            {@const label = `${awardResult(award)} – ${award.issuer}`}
+            <a
+              class="rounded-full focus-visible:outline focus-visible:outline-brand-blue motion-safe:transition-transform motion-safe:hover:scale-110"
+              href="#award-result-{index}"
+              title={label}
+              aria-label={label}
+            >
+              <AwardIcon {award} />
+            </a>
+          {/each}
+        </nav>
+      </div>
+    {/if}
     <div class="aspect-square w-full max-w-[896px] lg:mx-auto">
       {#key variant.sku}
         <img
@@ -522,11 +541,6 @@
       {/key}
     </div>
   </div>
-  {#if awards?.length}
-    <div class="order-first px-4 pb-11 md:px-11 lg:order-last lg:pt-6 lg:pb-20">
-      <ProductAwards {awards} detailed />
-    </div>
-  {/if}
 </section>
 
 <ul class="lg:grid lg:grid-cols-3 border-b border-black overflow-visible">
@@ -563,6 +577,12 @@
   </li>
 </ul>
 
+{#if awards?.length}
+  {#key product.id}
+    <AwardSpotlight {awards} />
+  {/key}
+{/if}
+
 {#if hasReviews}
   <section
     class="scroll-mt-[var(--header-height)] border-b border-black px-11 py-12 text-brand-blue lg:px-20 lg:py-20 2xl:px-32"
@@ -586,19 +606,7 @@
           class="grid gap-4 border-t border-black pt-6 first:border-t-0 lg:[&:nth-child(-n+2)]:border-t-0"
         >
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p
-              class="relative inline-block text-[1.5rem]/[1.5rem] font-bold"
-              aria-label="{review.rating} ud af 5 stjerner"
-            >
-              <span aria-hidden="true" class="text-brand-blue/25">★★★★★</span>
-              <span
-                aria-hidden="true"
-                class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap text-brand-blue"
-                style:width={getRatingPercentage(review.rating)}
-              >
-                ★★★★★
-              </span>
-            </p>
+            {@render ratingStar(review.rating)}
             <p class="text-xs font-bold text-black">{formatReviewDate(review.created_at)}</p>
           </div>
           {#if review.title}

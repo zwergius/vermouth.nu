@@ -30,33 +30,19 @@
 </script>
 
 <script lang="ts">
+  import { awardIconFile, awardResult } from '$lib/components/award-icon.svelte'
   import { resolve } from '$app/paths'
 
   type Result = ProductAward | ReviewBadge
 
-  const { awards, detailed = false }: { awards: Result[]; detailed?: boolean } = $props()
+  const { awards }: { awards: Result[] } = $props()
   const id = $props.id()
 
-  const MEDAL_ICONS = {
-    'Grand Gold': 'gold.svg',
-    Guld: 'gold.svg',
-    Sølv: 'silver.svg',
-    Bronze: 'bronze.svg',
-  }
-
   function getAwardLabelAndIcon(award: Result) {
-    switch (award.kind) {
-      case 'medal':
-        return {
-          label: award.medal,
-          icon: award.artwork ?? MEDAL_ICONS[award.medal],
-        }
-      case 'score':
-        return { label: `${award.points} point`, icon: 'points.svg' }
-      case 'prize':
-        return { label: 'Præmie', icon: 'trophy.svg' }
-      case 'reviews':
-        return { label: award.label, icon: 'star.svg' }
+    if (award.kind === 'reviews') return { label: award.label, icon: 'star.svg' }
+    return {
+      label: award.kind === 'medal' ? award.medal : awardResult(award),
+      icon: awardIconFile(award),
     }
   }
 
@@ -67,17 +53,14 @@
 
     return {
       href: award.sourceUrl,
-      target: detailed ? undefined : '_blank',
+      target: '_blank',
       rel: 'external noopener',
     }
   }
 
   function formatAwardResult(award: Result, label: string) {
     if (award.kind === 'reviews') return label
-    const result =
-      award.kind === 'medal' && award.points !== undefined
-        ? `${label} · ${award.points} point`
-        : label
+    const result = awardResult(award)
     return award.year ? `${result} · ${award.year}` : result
   }
 </script>
@@ -93,13 +76,7 @@
   />
   <div>
     <strong class="block text-[0.9375rem]">{formatAwardResult(award, label)}</strong>
-    {#if detailed && award.kind !== 'reviews'}
-      <a class="underline underline-offset-2" {...getAwardLinkAttributes(award)}>
-        {award.issuer}
-      </a>
-    {:else}
-      {award.issuer}
-    {/if}
+    {award.issuer}
     {#if award.kind !== 'reviews' && award.caption}
       <p class="italic">{award.caption}</p>
     {/if}
@@ -159,23 +136,11 @@
 {/snippet}
 
 <ul
-  class={[
-    'text-brand-blue',
-    detailed
-      ? 'results mx-auto grid max-w-[38rem] grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-x-4 gap-y-6 text-[0.8125rem] leading-[1.4]'
-      : 'awards absolute left-0 top-3 z-20 flex flex-col gap-[var(--award-gap)] transition-opacity duration-[var(--filter-duration)] ease-in-out',
-  ]}
+  class="awards absolute left-0 top-3 z-20 flex flex-col gap-[var(--award-gap)] text-brand-blue transition-opacity duration-[var(--filter-duration)] ease-in-out"
   aria-label="Udmærkelser og vurderinger"
 >
   {#each awards as award, index (award.sourceUrl)}
-    {#if detailed}
-      {@const { label, icon } = getAwardLabelAndIcon(award)}
-      <li class="flex items-start gap-3 only:justify-self-center">
-        {@render awardResultAndIssuer(award, icon, label)}
-      </li>
-    {:else}
-      {@render gridBadge(award, index)}
-    {/if}
+    {@render gridBadge(award, index)}
   {/each}
 </ul>
 

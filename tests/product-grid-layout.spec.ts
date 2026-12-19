@@ -115,7 +115,9 @@ test('hovering a grid award shows its details and keeps the product visible', as
 test('grid stars use Vermouth.nu reviews and link to each selected size', async ({ page }) => {
   await page.goto('/shop/sardino-rojo?variant=sardino-rojo-75cl-bottle')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sardino Rojo')
-  const [count] = await page.locator('a[href="#product-reviews"]').allInnerTexts()
+  const [count] = await page
+    .locator('a[href="#product-reviews"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))
   const [score] = await page
     .locator('#product-reviews [aria-label$="ud af 5 stjerner"]')
     .allInnerTexts()
