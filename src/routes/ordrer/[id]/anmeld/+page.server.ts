@@ -2,6 +2,7 @@ import type { Actions } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import type { HttpTypes } from '@medusajs/types'
 import { sdk } from '$lib/medusa'
+import { getReviewableItems, type ReviewableItem } from './reviewable-items'
 
 type CreateProductReviewInput = {
   rating: number
@@ -15,12 +16,6 @@ type CreateProductReviewInput = {
 const MAX_TITLE_LENGTH = 120
 const MAX_CONTENT_LENGTH = 5000
 const MAX_REVIEWER_NAME_LENGTH = 120
-
-type ReviewableOrderItem = {
-  lineItemIds: string[]
-  productHandle: string | null
-  productId: string
-}
 
 function getString(value: FormDataEntryValue | null) {
   return typeof value === 'string' ? value.trim() : ''
@@ -40,34 +35,7 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
-function getReviewableItems(order: HttpTypes.StoreOrder): ReviewableOrderItem[] {
-  const itemsByProductId = new Map<string, ReviewableOrderItem>()
-
-  for (const item of order.items ?? []) {
-    if (!item.product_id) continue
-
-    const existingItem = itemsByProductId.get(item.product_id)
-
-    if (existingItem) {
-      existingItem.lineItemIds.push(item.id)
-      continue
-    }
-
-    itemsByProductId.set(item.product_id, {
-      lineItemIds: [item.id],
-      productHandle: item.product_handle,
-      productId: item.product_id,
-    })
-  }
-
-  return Array.from(itemsByProductId.values())
-}
-
-function getReviewPayload(
-  formData: FormData,
-  order: HttpTypes.StoreOrder,
-  item: ReviewableOrderItem,
-) {
+function getReviewPayload(formData: FormData, order: HttpTypes.StoreOrder, item: ReviewableItem) {
   const rating = Number(formData.get('rating'))
   const title = getString(formData.get('title'))
   const content = getString(formData.get('content'))
@@ -129,13 +97,16 @@ export const actions = {
     const formData = await request.formData()
     const productId = getString(formData.get('product_id'))
     const lineItemId = getString(formData.get('line_item_id'))
-    const reviewableItems = getReviewableItems(order)
+    const { reviewableItems, missingPackageProducts } = await getReviewableItems(order)
     const item = reviewableItems.find(
       (reviewableItem) =>
         reviewableItem.productId === productId && reviewableItem.lineItemIds.includes(lineItemId),
     )
 
     if (!item) {
+      if (missingPackageProducts) {
+        return fail(503, { message: 'Produkterne kunne ikke hentes. Prøv igen.', productId })
+      }
       return fail(403, {
         message: 'Produktet hører ikke til denne ordre.',
         productId,
