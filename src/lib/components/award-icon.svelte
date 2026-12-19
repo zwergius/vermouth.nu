@@ -28,26 +28,23 @@
   aria-hidden="true"
   class="relative grid size-[var(--seal)] shrink-0 grid-cols-1 grid-rows-1 place-items-center text-center font-bold leading-none text-brand-blue"
 >
-  {#if award.kind === 'score' && spotlight}
+  <img
+    class="col-start-1 row-start-1 size-full object-contain"
+    src={award.kind === 'score' && spotlight
+      ? '/awards/points-on-blue.svg'
+      : `/awards/${awardIconFile(award)}`}
+    width="96"
+    height="96"
+    alt=""
+  />
+  {#if award.kind === 'score'}
     <span
-      class="grid size-full place-content-center rounded-full bg-brand-pink text-[length:calc(var(--seal)*0.21)]"
+      class={[
+        'col-start-1 row-start-1 text-[length:calc(var(--seal)*0.34)]',
+        // Cover the check mark in the original yellow seal.
+        !spotlight && 'grid aspect-square w-[58%] place-items-center rounded-full bg-[#f2c14e]',
+      ]}>{award.points}</span
     >
-      {award.points}<br />point
-    </span>
-  {:else}
-    <img
-      class="col-start-1 row-start-1 size-full object-contain"
-      src="/awards/{awardIconFile(award)}"
-      width="96"
-      height="96"
-      alt=""
-    />
-    {#if award.kind === 'score'}
-      <span
-        class="col-start-1 row-start-1 grid aspect-square w-[58%] place-items-center rounded-full bg-[#f2c14e] text-[length:calc(var(--seal)*0.34)]"
-        >{award.points}</span
-      >
-    {/if}
   {/if}
 </span>
 

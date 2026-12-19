@@ -246,12 +246,12 @@ test.describe('product detail pages', () => {
       '/awards/points.svg',
     ])
     await expect(results.locator('h3')).toHaveText([
-      'Grand Gold · 2017',
-      'Sølv · 2018',
-      'Bronze · 70 point · 2022',
+      'Grand Gold',
+      'Sølv',
+      'Bronze · 70 point',
       /92 point.*Fremragende/,
     ])
-    await expect(results.locator('#award-result-3')).toContainText('2018')
+    await expect(results.getByRole('group')).toContainText(['2017', '2018', '2022', '2018'])
     await expect(results.getByText('Silver Outstanding')).toBeVisible()
     await expect(stack.locator('img').nth(1)).toHaveCSS('mask-image', /iwsc-2018-mask\.svg/)
     await expect(results.getByRole('link', { name: /Spirits Selection/ })).toHaveAttribute(
@@ -269,10 +269,21 @@ test.describe('product detail pages', () => {
     expect(Math.round((await results.boundingBox())!.y)).toBeGreaterThanOrEqual(
       header.y + header.height,
     )
-    await results.getByRole('button', { name: 'Næste udmærkelse' }).click()
+    const score = results.getByRole('button', { name: 'Vis Guía Peñín' })
+    await expect(results.getByRole('button')).toHaveCount(4)
+    await expect(score.locator('img')).toHaveAttribute('src', '/awards/points-on-blue.svg')
+    await expect(results.locator('#award-result-3 img')).toHaveAttribute(
+      'src',
+      '/awards/points-on-blue.svg',
+    )
+    const gold = results.getByRole('button', { name: /Vis Spirits Selection/ })
+    await gold.click()
     await expect(results.getByRole('heading', { name: /Grand Gold/ })).toBeInViewport()
-    await results.getByRole('button', { name: 'Forrige udmærkelse' }).click()
+    await expect(gold).toHaveAttribute('aria-current', 'true')
+    await score.focus()
+    await score.press('Enter')
     await expect(results.getByRole('heading', { name: /92 point/ })).toBeInViewport()
+    await expect(score).toHaveAttribute('aria-current', 'true')
   })
 
   test('the medal stack sticks below the header only within the bottle image', async ({ page }) => {
@@ -327,8 +338,8 @@ test.describe('product detail pages', () => {
     await expect(results.getByRole('link').first()).toHaveAccessibleName(
       'Vermuts & Blues de Montserrat',
     )
-    await expect(results.locator('h3')).toHaveText(['Præmie · 2023', /91 point.*Fremragende/])
-    await expect(results.getByRole('group').last()).toContainText('2020')
+    await expect(results.locator('h3')).toHaveText(['Præmie', /91 point.*Fremragende/])
+    await expect(results.getByRole('group')).toContainText(['2023', '2020'])
     await expect(results.getByRole('link', { name: 'Guía Peñín' })).toHaveAttribute(
       'href',
       'https://guiapenin.wine/guide/vermouth/carmeleta_bianco_b/es',

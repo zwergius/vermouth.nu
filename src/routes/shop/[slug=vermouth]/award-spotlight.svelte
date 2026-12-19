@@ -17,8 +17,7 @@
   }
 
   function show(index: number) {
-    const target = (index + awards.length) % awards.length
-    track.scrollTo({ left: target * track.clientWidth })
+    track.scrollTo({ left: index * track.clientWidth })
   }
 
   function updateActiveSlide() {
@@ -26,16 +25,6 @@
     active = Math.max(0, Math.min(awards.length - 1, nearest))
   }
 </script>
-
-{#snippet source(award: ProductAward, useAction = false)}
-  <a
-    class="underline decoration-1 underline-offset-4 hover:text-brand-pink focus-visible:outline"
-    href={award.sourceUrl}
-    rel="external noopener"
-  >
-    {useAction ? 'Se vurderingen' : award.issuer}<span aria-hidden="true">&nbsp;↗</span>
-  </a>
-{/snippet}
 
 <section
   id="award-results"
@@ -54,62 +43,73 @@
         role="group"
         aria-roledescription={awards.length > 1 ? 'dias' : undefined}
         aria-label="{index + 1} af {awards.length}"
-        class="flex min-h-[22rem] w-full shrink-0 snap-center flex-col items-center justify-center gap-4 px-6 py-16 text-center [--seal:5.25rem] md:min-h-[clamp(25rem,31.5vw,36rem)] md:px-32 md:py-24 md:[--seal:6rem]"
+        class={[
+          'flex w-full shrink-0 snap-center flex-col items-center justify-center gap-6 px-6 pt-12 text-center [--seal:7.5rem] md:flex-row md:gap-12 md:px-12 md:pt-16 md:text-left md:[--seal:clamp(9rem,14vw,12rem)]',
+          awards.length > 1 ? 'pb-8 md:pb-12' : 'pb-12 md:pb-16',
+        ]}
       >
         <AwardIcon {award} spotlight />
-        <div class="max-w-[52rem] space-y-3 text-balance">
-          {#if award.kind === 'score'}
-            <h3 class="text-[clamp(1.375rem,2.1vw,2.125rem)] font-bold leading-tight">
-              <span class="sr-only">{awardResult(award)} · </span>{award.caption ?? award.issuer}
-            </h3>
-            <p class="text-sm md:text-[1.25rem]/[1.6]">
-              {@render source(award, !award.caption)}
-              {#if award.year}
-                · {award.year}{/if}
-            </p>
-          {:else}
-            <h3 class="text-[clamp(1.5rem,2.1vw,2.125rem)] font-bold leading-tight">
-              {awardResult(award)} · {award.year}
-            </h3>
-            <p class="text-sm md:text-[1.25rem]/[1.6]">{@render source(award)}</p>
-            {#if award.caption}<p class="text-sm text-brand-pink">{award.caption}</p>{/if}
+        <div class="w-full max-w-[34rem] space-y-3 text-balance">
+          {#if award.year}
+            <p class="text-sm font-bold tracking-widest">{award.year}</p>
           {/if}
+          <h3 class="text-[clamp(2rem,4vw,4rem)] font-bold leading-[1.08]">
+            {#if award.kind === 'score'}
+              <span class="sr-only">{awardResult(award)} · </span>{award.caption ?? award.issuer}
+            {:else}
+              {awardResult(award)}
+            {/if}
+          </h3>
+          {#if award.kind !== 'score' && award.caption}
+            <p class="text-sm">{award.caption}</p>
+          {/if}
+          <p class="text-sm md:text-[1.125rem]/[1.6]">
+            <a
+              class="underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline"
+              href={award.sourceUrl}
+              rel="external noopener"
+            >
+              {award.kind === 'score' && !award.caption ? 'Se vurderingen' : award.issuer}<span
+                aria-hidden="true">&nbsp;↗</span
+              >
+            </a>
+          </p>
         </div>
       </div>
     {/each}
   </div>
   {#if awards.length > 1}
-    <div
-      class="absolute inset-x-0 bottom-3 mx-auto flex w-fit items-center gap-2 text-sm sm:bottom-5"
-    >
-      <button
-        type="button"
-        class="size-10 touch-manipulation rounded-full border border-white/60 hover:bg-white/20"
-        aria-label="Forrige udmærkelse"
-        onclick={() => show(active - 1)}>←</button
-      >
+    <div class="flex justify-center pb-8 [--seal:clamp(1.375rem,6vw,1.75rem)] sm:gap-1 md:pb-10">
       {#each awards as award, index (award.sourceUrl)}
         <button
           type="button"
           aria-label="Vis {award.issuer}"
+          aria-controls="award-result-{index}"
           aria-current={index === active ? 'true' : undefined}
           onclick={() => show(index)}
-          class="grid size-6 touch-manipulation place-items-center"
+          class={[
+            'group/award grid size-11 touch-manipulation place-items-center focus-visible:outline',
+            index !== active && 'opacity-75 hover:opacity-100',
+          ]}
         >
           <span
             class={[
-              'size-2.5 rounded-full border border-brand-pink',
-              index === active && 'scale-125 bg-brand-pink',
+              'border-b-[3px] pb-1 motion-safe:transition-transform',
+              index === active ? 'scale-[1.2] border-brand-pink' : 'border-transparent',
             ]}
-          ></span>
+          >
+            <span
+              class={[
+                'block motion-safe:transition-transform motion-safe:group-hover/award:-translate-y-1',
+                // Offset the score SVG's padding without stretching its underline.
+                award.kind === 'score' && 'scale-[1.2]',
+              ]}
+            >
+              <AwardIcon {award} spotlight />
+            </span>
+          </span>
         </button>
       {/each}
-      <button
-        type="button"
-        class="size-10 touch-manipulation rounded-full border border-white/60 hover:bg-white/20"
-        aria-label="Næste udmærkelse"
-        onclick={() => show(active + 1)}>→</button
-      >
     </div>
     <span class="sr-only" role="status"
       >{active + 1} af {awards.length} · {awards[active]?.issuer}</span
