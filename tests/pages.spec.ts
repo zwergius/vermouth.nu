@@ -241,14 +241,14 @@ test.describe('product detail pages', () => {
     ).toEqual([
       '/awards/spirits-selection-2017-grand-gold.png',
       '/awards/iwsc-2018-silver-outstanding.jpg',
-      '/awards/points.svg',
       '/awards/london-bronze-2022.svg',
+      '/awards/points.svg',
     ])
     await expect(results.locator('strong')).toHaveText([
       'Grand Gold · 2017',
       'Sølv · 2018',
-      '92 point · 2018',
       'Bronze · 70 point · 2022',
+      '92 point · 2018',
     ])
     await expect(results.getByText('Silver Outstanding')).toBeVisible()
     await expect(results.locator('img').nth(1)).toHaveCSS('mask-image', /iwsc-2018-mask\.svg/)

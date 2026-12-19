@@ -50,7 +50,7 @@
   const { cart, locale, product, purchasesPaused, region } = $derived(data)
   const {
     alcoholPercentage,
-    awards,
+    awards: editorialAwards,
     extraImages,
     image,
     origin,
@@ -59,6 +59,12 @@
     taste,
     variantImages,
   } = $derived(vermouths[product.handle as Handle])
+  // Keep the grid's editorial picks intact while showing standalone scores last.
+  const awards = $derived(
+    editorialAwards?.toSorted(
+      (left, right) => Number(left.kind === 'score') - Number(right.kind === 'score'),
+    ),
+  )
   const productDescription = $derived(product.description ?? '')
   const eligibleVariants = $derived(getEligibleVariants(product))
   const defaultVariant = $derived(getDefaultVariant(product))
