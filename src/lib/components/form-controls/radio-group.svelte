@@ -59,9 +59,10 @@
 </script>
 
 <fieldset
-  class:responsive-grid={layout === 'responsive-grid'}
-  class:custom-content={Boolean(optionContent)}
-  class="relative rounded"
+  class={[
+    'relative rounded',
+    { 'responsive-grid': layout === 'responsive-grid', 'custom-content': Boolean(optionContent) },
+  ]}
   {disabled}
 >
   <legend class="text-sm font-bold mb-4">
@@ -72,7 +73,10 @@
       {@const { description, label, price, value } = option}
       <li class="border-b last-of-type:border-none border-dark-blue">
         <label
-          class="relative pl-4 py-5 pr-24 flex items-center gap-4 bg-white/40 has-[:checked]:bg-black/20"
+          class={[
+            'relative pl-4 py-5 pr-24 flex items-center gap-4 bg-white/40 has-[:checked]:bg-black/20',
+            layout === 'responsive-grid' && 'lg:h-full',
+          ]}
           for={value}
         >
           <input
@@ -89,7 +93,7 @@
             {value}
             {...restProps}
           />
-          <div class="text-xs leading-normal flex-1" class:min-w-0={Boolean(optionContent)}>
+          <div class={['text-xs leading-normal flex-1', { 'min-w-0': Boolean(optionContent) }]}>
             {#if optionContent}
               {@render optionContent(option)}
             {:else}

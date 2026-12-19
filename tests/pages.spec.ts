@@ -404,6 +404,24 @@ test.describe('product detail pages', () => {
     }
   }
 
+  test('format labels fill their cards when the two options wrap differently', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo?variant=forzudo-rojo-100cl-bottle')
+    const cards = page.getByRole('group', { name: 'Vælg format' }).getByRole('listitem')
+    await expect(cards).toHaveCount(2)
+    await page.evaluate(() => document.fonts.ready)
+
+    for (const width of [1110, 1024]) {
+      await page.setViewportSize({ width, height: 900 })
+      const fillsCards = await cards.evaluateAll((items) =>
+        items.every((item) => {
+          const label = item.querySelector('label')!
+          return label.offsetHeight === item.clientHeight && label.offsetWidth === item.clientWidth
+        }),
+      )
+      expect(fillsCards, `format labels fit their cards at ${width}px`).toBe(true)
+    }
+  })
+
   test('normalizes the default SKU and switches all selected-variant context', async ({ page }) => {
     await page.route('**/store/products?handle=sardino-rojo**', async (route) => {
       await route.fulfill({
