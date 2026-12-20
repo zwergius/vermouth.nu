@@ -33,6 +33,8 @@ test('ordinary Forzudo offers show unit prices and preserve quantity form action
   await expect(savings).toHaveText('Spar 24%')
   await expect(savings).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(savings).toHaveCSS('color', 'rgb(242, 5, 5)')
+  await expect(savings.getByText('Spar', { exact: true })).toHaveCSS('font-size', '16px')
+  await expect(savings.getByText('24%', { exact: true })).toHaveCSS('font-size', '22px')
   await expect(page.getByTestId('quantity-free-shipping')).toHaveText('Fri Fragt')
   await expect(choices.getByRole('radio', { name: /^Min\. 1 Stk\./ })).toHaveCount(0)
   await choices.getByRole('radio', { name: /Min\. 3 Stk\./ }).check()

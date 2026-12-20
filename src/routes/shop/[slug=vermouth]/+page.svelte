@@ -317,13 +317,13 @@
     <div class="float-right ml-4 h-20 w-20">
       {#if priceDisplay?.savingsPercent}
         <div
-          class="quantity-savings flex size-16 flex-col items-center justify-center rounded-full bg-white text-center text-xs font-bold leading-tight text-brand-red md:size-20"
+          class="quantity-savings flex size-16 flex-col items-center justify-center gap-0.5 rounded-full bg-white text-center font-bold leading-none text-brand-red md:size-20"
           data-testid="quantity-savings"
           role="status"
           aria-label="Spar {priceDisplay.savingsPercent}%"
         >
-          <span>Spar</span>
-          <span>{priceDisplay.savingsPercent}%</span>
+          <span class="text-[0.875rem] md:text-[1rem]">Spar</span>
+          <span class="text-[1.125rem] md:text-[1.375rem]">{priceDisplay.savingsPercent}%</span>
         </div>
       {/if}
     </div>
