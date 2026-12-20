@@ -3,7 +3,6 @@
   import { reduced_motion } from '$lib/actions/reduced-motion'
   import AwardIcon, { awardResult } from '$lib/components/award-icon.svelte'
 
-  const ROTATION_INTERVAL_MS = 5_000
   const { awards }: { awards: ProductAward[] } = $props()
   let active = $state(0)
   let track: HTMLDivElement
@@ -16,18 +15,13 @@
     canRotate && inView && visibilityState === 'visible' && !hovering && !paused,
   )
 
-  function scheduleNextAward(element: HTMLDivElement) {
-    if (!rotating) return
-
+  function advanceAward() {
     const next = (active + 1) % awards.length
-    const timer = window.setTimeout(() => {
-      // Avoid scrolling backwards through every medal when the last one wraps.
-      element.scrollTo({
-        left: next * element.clientWidth,
-        behavior: next === 0 ? 'instant' : 'auto',
-      })
-    }, ROTATION_INTERVAL_MS)
-    return () => window.clearTimeout(timer)
+    // Avoid scrolling backwards through every medal when the last one wraps.
+    track.scrollTo({
+      left: next * track.clientWidth,
+      behavior: next === 0 ? 'instant' : 'auto',
+    })
   }
 
   function setupSlides(element: HTMLDivElement) {
@@ -99,7 +93,6 @@
   {/if}
   <div
     {@attach setupSlides}
-    {@attach scheduleNextAward}
     class="relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth [scrollbar-width:none]"
     onscroll={updateActiveSlide}
   >
@@ -162,8 +155,8 @@
         >
           <span
             class={[
-              'border-b-[3px] pb-1 motion-safe:transition-transform',
-              index === active ? 'scale-[1.2] border-brand-pink' : 'border-transparent',
+              'relative border-b-[3px] pb-1 motion-safe:transition-transform',
+              index === active ? 'scale-[1.2] border-brand-pink/40' : 'border-transparent',
             ]}
           >
             <span
@@ -175,6 +168,14 @@
             >
               <AwardIcon {award} spotlight />
             </span>
+            {#if index === active}
+              <span
+                aria-hidden="true"
+                class="award-progress absolute inset-x-0 top-full h-[3px] origin-left bg-brand-pink"
+                style:animation-play-state={rotating ? 'running' : 'paused'}
+                onanimationend={advanceAward}
+              ></span>
+            {/if}
           </span>
         </button>
       {/each}
@@ -186,6 +187,18 @@
 </section>
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .award-progress {
+      animation: fill-underline 5s linear both;
+    }
+  }
+
+  @keyframes fill-underline {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   /* A slide's scroll margin is clipped by the horizontal scroll container. */
   :global(html):has(#award-results :target) {
     scroll-padding-top: var(--header-height);
