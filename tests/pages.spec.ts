@@ -737,8 +737,24 @@ test.describe('product detail pages', () => {
     await expect(page).toHaveURL(
       /\/shop\/sardino-rojo\?variant=sardino-rojo-75cl-bottle&reviews_limit=4&reviews_offset=0$/,
     )
-    await expect(page.locator('#product-review-list > li')).toHaveCount(4)
+    const reviews = page.locator('#product-review-list > li')
+    await expect(reviews).toHaveCount(4)
     await expect(page.getByRole('button', { name: /VIS FLERE/ })).toBeHidden()
     expect(reviewRequests[1]).toEqual({ limit: '4', offset: '0' })
+
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.evaluate(() => document.fonts.ready)
+    const section = page.locator('#product-reviews')
+    expect(await section.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+    for (const [index, review] of productReviews.entries()) {
+      const stars = reviews
+        .nth(index)
+        .getByRole('img', { name: `${review.rating} ud af 5 stjerner` })
+      await expect(stars.locator('img[src="/awards/star.svg"]')).toHaveCount(5)
+      await expect(stars.locator('span')).toHaveCSS(
+        'mask-image',
+        new RegExp(`${review.rating * 20}%`),
+      )
+    }
   })
 })

@@ -284,24 +284,14 @@
   })
 </script>
 
-{#snippet ratingStar(rating: number)}
+{#snippet ratingStars(rating: number)}
   <span
-    role="img"
-    aria-label="{rating} ud af 5 stjerner"
-    class="inline-grid size-12 shrink-0 place-items-center text-[0.875rem] font-bold leading-none text-brand-blue"
+    class="flex shrink-0"
+    style:mask-image="linear-gradient(to right, black {rating * 20}%, rgb(0 0 0 / 25%) 0)"
   >
-    <img
-      class="col-start-1 row-start-1 size-full"
-      src="/awards/star.svg"
-      alt=""
-      width="48"
-      height="48"
-    />
-    <span
-      aria-hidden="true"
-      class="col-start-1 row-start-1 translate-y-[0.075em] [text-box:trim-both_cap_alphabetic]"
-      >{Math.round(rating)}</span
-    >
+    {#each [1, 2, 3, 4, 5] as star (star)}
+      <img class="size-5 sm:size-6" src="/awards/star.svg" alt="" width="24" height="24" />
+    {/each}
   </span>
 {/snippet}
 
@@ -351,21 +341,7 @@
             aria-label="{formattedAverageRating} ud af 5 stjerner"
             class="inline-flex items-center gap-1 sm:gap-2"
           >
-            <span
-              class="flex"
-              style:mask-image="linear-gradient(to right, black {reviews.average_rating * 20}%,
-              rgb(0 0 0 / 25%) 0)"
-            >
-              {#each [1, 2, 3, 4, 5] as star (star)}
-                <img
-                  class="size-5 sm:size-6"
-                  src="/awards/star.svg"
-                  alt=""
-                  width="24"
-                  height="24"
-                />
-              {/each}
-            </span>
+            {@render ratingStars(reviews.average_rating)}
             {formattedAverageRating}/5
           </span>
           <span class="whitespace-nowrap underline underline-offset-2">{reviewCountLabel}</span>
@@ -610,12 +586,16 @@
 
 {#if hasReviews}
   <section
-    class="scroll-mt-[var(--header-height)] border-b border-black px-11 py-12 text-brand-blue lg:px-20 lg:py-20 2xl:px-32"
+    class="scroll-mt-[var(--header-height)] border-b border-black px-4 py-12 text-brand-blue sm:px-11 lg:px-20 lg:py-20 2xl:px-32"
     id="product-reviews"
   >
-    <div class="mb-12 flex items-end justify-between gap-6 border-b border-black pb-5">
-      <h2 class="text-base font-bold uppercase md:text-lg">SMAGT &amp; VURDERET</h2>
-      <div class="text-right">
+    <div
+      class="mb-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-black pb-5"
+    >
+      <h2 class="text-[clamp(1.25rem,6.5vw,1.75rem)] font-bold uppercase leading-tight md:text-lg">
+        SMAGT &amp; VURDERET
+      </h2>
+      <div class="flex flex-wrap items-baseline gap-x-3 sm:block sm:text-right">
         <p
           class="text-xl font-bold md:text-[3rem]/[3.5rem]"
           aria-label="{formattedAverageRating} ud af 5 stjerner"
@@ -625,13 +605,18 @@
         <p class="text-xs font-bold text-black">{reviewCountLabel}</p>
       </div>
     </div>
-    <ul class="grid gap-10 lg:grid-cols-2" id="product-review-list">
+    <ul
+      class="grid grid-cols-1 gap-10 [overflow-wrap:anywhere] lg:grid-cols-2"
+      id="product-review-list"
+    >
       {#each visibleReviews as review (review.id)}
         <li
-          class="grid gap-4 border-t border-black pt-6 first:border-t-0 lg:[&:nth-child(-n+2)]:border-t-0"
+          class="grid content-start gap-4 border-t border-black pt-6 first:border-t-0 lg:[&:nth-child(-n+2)]:border-t-0"
         >
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {@render ratingStar(review.rating)}
+            <span role="img" aria-label="{review.rating} ud af 5 stjerner">
+              {@render ratingStars(review.rating)}
+            </span>
             <p class="text-xs font-bold text-black">{formatReviewDate(review.created_at)}</p>
           </div>
           {#if review.title}
