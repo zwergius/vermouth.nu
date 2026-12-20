@@ -299,9 +299,9 @@ test.describe('product detail pages', () => {
 
     await results.scrollIntoViewIfNeeded()
     await expect(status).toHaveAttribute('aria-live', 'off')
-    await page.clock.fastForward(5_000)
+    await page.clock.fastForward(4_000)
     await expect(status).toHaveText(/^1 af 4/)
-    await page.clock.fastForward(2_000)
+    await page.clock.fastForward(1_000)
     await expect(status).toHaveText(/^2 af 4/)
 
     await pause.click()
@@ -313,7 +313,7 @@ test.describe('product detail pages', () => {
     await expect(status).toHaveText(/^4 af 4/)
     await play.click()
     await expect(status).toHaveAttribute('aria-live', 'off')
-    await page.clock.fastForward(7_000)
+    await page.clock.fastForward(5_000)
     await expect(status).toHaveText(/^1 af 4/)
 
     await page.mouse.move(8, 8)

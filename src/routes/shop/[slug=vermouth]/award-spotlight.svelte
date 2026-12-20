@@ -3,7 +3,7 @@
   import { reduced_motion } from '$lib/actions/reduced-motion'
   import AwardIcon, { awardResult } from '$lib/components/award-icon.svelte'
 
-  const ROTATION_INTERVAL_MS = 7_000
+  const ROTATION_INTERVAL_MS = 5_000
   const { awards }: { awards: ProductAward[] } = $props()
   let active = $state(0)
   let track: HTMLDivElement
