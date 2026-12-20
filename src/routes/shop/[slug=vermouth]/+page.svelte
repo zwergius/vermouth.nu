@@ -338,14 +338,39 @@
       {/if}
     </div>
     {#if hasReviews}
-      <a
-        class="mb-2 inline-flex items-center gap-2 text-xs font-bold text-brand-blue underline underline-offset-2"
-        aria-label={reviewCountLabel}
-        href="#product-reviews"
-      >
-        {@render ratingStar(reviews.average_rating)}
-        {reviewCountLabel}
-      </a>
+      <div class="mb-1 flex">
+        <a
+          class="flex flex-wrap items-center gap-x-2 text-xs font-bold text-brand-blue sm:gap-x-3"
+          aria-label={reviewCountLabel}
+          aria-describedby="product-average-rating"
+          href="#product-reviews"
+        >
+          <span
+            id="product-average-rating"
+            role="img"
+            aria-label="{formattedAverageRating} ud af 5 stjerner"
+            class="inline-flex items-center gap-1 sm:gap-2"
+          >
+            <span
+              class="flex"
+              style:mask-image="linear-gradient(to right, black {reviews.average_rating * 20}%,
+              rgb(0 0 0 / 25%) 0)"
+            >
+              {#each [1, 2, 3, 4, 5] as star (star)}
+                <img
+                  class="size-5 sm:size-6"
+                  src="/awards/star.svg"
+                  alt=""
+                  width="24"
+                  height="24"
+                />
+              {/each}
+            </span>
+            {formattedAverageRating}/5
+          </span>
+          <span class="whitespace-nowrap underline underline-offset-2">{reviewCountLabel}</span>
+        </a>
+      </div>
     {/if}
     <p class="mb-6 text-xs font-bold">{product.subtitle}</p>
     <div class="mb-6">

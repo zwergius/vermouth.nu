@@ -714,13 +714,15 @@ test.describe('product detail pages', () => {
 
     await expect(page).toHaveURL(/\/shop\/sardino-rojo\?variant=sardino-rojo-75cl-bottle$/)
     await expect(page.locator('#product-review-list > li')).toHaveCount(2)
-    await expect(page.locator('a[href="#product-reviews"] [role=img]')).toHaveText('5')
-    await expect(page.getByRole('link', { name: '4 anmeldelser', exact: true })).toHaveAttribute(
-      'href',
-      '#product-reviews',
-    )
+    const reviewsLink = page.getByRole('link', { name: '4 anmeldelser', exact: true })
+    const rating = reviewsLink.getByRole('img', { name: /4[.,]5 ud af 5 stjerner/ })
+    await expect(rating).toHaveText(/4[.,]5\/5/)
+    await expect(rating.locator('img[src="/awards/star.svg"]')).toHaveCount(5)
+    await expect(rating.locator('span')).toHaveCSS('mask-image', /90%/)
+    await expect(reviewsLink).toHaveAccessibleDescription(/4[.,]5 ud af 5 stjerner/)
+    await expect(reviewsLink).toHaveAttribute('href', '#product-reviews')
     await expect(page.getByRole('link', { name: 'Læs 4 anmeldelser' })).toHaveCount(0)
-    await page.getByRole('link', { name: '4 anmeldelser', exact: true }).click()
+    await reviewsLink.click()
     await expect(page).toHaveURL(/#product-reviews$/)
     const average = page.locator('#product-reviews [aria-label$="ud af 5 stjerner"]').first()
     await expect(average).toHaveText(/4[.,]5\/5/)
