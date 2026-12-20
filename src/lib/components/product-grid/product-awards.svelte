@@ -30,7 +30,7 @@
 </script>
 
 <script lang="ts">
-  import { awardIconFile, awardResult } from '$lib/components/award-icon.svelte'
+  import AwardIcon, { awardIconFile, awardResult } from '$lib/components/award-icon.svelte'
   import { resolve } from '$app/paths'
 
   type Result = ProductAward | ReviewBadge
@@ -66,14 +66,18 @@
 </script>
 
 {#snippet awardResultAndIssuer(award: Result, icon: string, label: string)}
-  <img
-    class="size-14 shrink-0 object-contain"
-    src="/awards/{icon}"
-    alt=""
-    width="56"
-    height="56"
-    loading="lazy"
-  />
+  {#if award.kind === 'score'}
+    <AwardIcon {award} --seal="3.5rem" />
+  {:else}
+    <img
+      class="size-14 shrink-0 object-contain"
+      src="/awards/{icon}"
+      alt=""
+      width="56"
+      height="56"
+      loading="lazy"
+    />
+  {/if}
   <div>
     <strong class="block text-[0.9375rem]">{formatAwardResult(award, label)}</strong>
     {award.issuer}
@@ -112,7 +116,7 @@
           class={[
             'pointer-events-none col-start-1 row-start-1 text-[length:calc(var(--award-size)*0.34)] leading-none',
             award.kind === 'score'
-              ? 'points grid aspect-square w-[calc(var(--award-size)*0.58)] place-items-center rounded-full bg-[#f2c14e]'
+              ? 'points'
               : 'translate-y-[0.075em] [text-box:trim-both_cap_alphabetic]',
           ]}
           aria-hidden="true">{award.kind === 'score' ? award.points : award.stars}</strong

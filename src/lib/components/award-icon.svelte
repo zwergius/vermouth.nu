@@ -38,12 +38,8 @@
     alt=""
   />
   {#if award.kind === 'score'}
-    <span
-      class={[
-        'col-start-1 row-start-1 text-[length:calc(var(--seal)*0.34)]',
-        // Cover the check mark in the original yellow seal.
-        !spotlight && 'grid aspect-square w-[58%] place-items-center rounded-full bg-[#f2c14e]',
-      ]}>{award.points}</span
-    >
+    <span class="col-start-1 row-start-1 text-[length:calc(var(--seal)*0.34)]">
+      {award.points}
+    </span>
   {/if}
 </span>

@@ -20,6 +20,7 @@ test('cards show up to three awards per product without changing variant navigat
   for (const list of await rojo.all()) {
     await expect(list.getByRole('link')).toHaveCount(3)
     await expect(list.locator('.points')).toHaveText('92')
+    await expect(list.locator('.points')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     const icons = list.getByRole('img')
     await expect(icons).toHaveCount(3)
     await expect(icons.nth(0)).toHaveAccessibleName('Grand Gold – Bruxelles')
@@ -101,6 +102,7 @@ test('hovering a grid award shows its details and keeps the product visible', as
 
   await icons.nth(2).hover()
   await expect(tooltip).toContainText('91 point · 2018')
+  await expect(tooltip.getByText('91', { exact: true })).toBeVisible()
   await expect(icons.nth(2)).toHaveAttribute(
     'href',
     'https://guiapenin.wine/guide/vermouth/forzudo_blanco_b/es',

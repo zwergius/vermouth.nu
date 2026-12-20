@@ -234,6 +234,10 @@ test.describe('product detail pages', () => {
     const stack = page.getByRole('navigation', { name: 'Udmærkelser' })
     const results = page.locator('#award-results')
     await expect(stack.getByRole('link')).toHaveCount(4)
+    await expect(stack.getByText('92', { exact: true })).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
     await expect(results.getByRole('group')).toHaveCount(4)
     expect(
       await stack
