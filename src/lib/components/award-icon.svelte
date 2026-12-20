@@ -47,9 +47,3 @@
     >
   {/if}
 </span>
-
-<style>
-  img[src$='iwsc-2018-silver-outstanding.jpg'] {
-    mask: url('/awards/iwsc-2018-mask.svg') center / contain no-repeat;
-  }
-</style>

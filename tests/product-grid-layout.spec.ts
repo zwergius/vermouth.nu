@@ -29,8 +29,7 @@ test('cards show up to three awards per product without changing variant navigat
       'src',
       '/awards/spirits-selection-2017-grand-gold.png',
     )
-    await expect(icons.nth(1)).toHaveAttribute('src', '/awards/iwsc-2018-silver-outstanding.jpg')
-    await expect(icons.nth(1)).toHaveCSS('mask-image', /iwsc-2018-mask\.svg/)
+    await expect(icons.nth(1)).toHaveAttribute('src', '/awards/iwsc-2018-silver-outstanding.svg')
   }
   const blanco = awards('forzudo-blanco').first()
   await expect(blanco.getByRole('link')).toHaveCount(3)

@@ -241,7 +241,7 @@ test.describe('product detail pages', () => {
         .evaluateAll((icons) => icons.map((icon) => icon.getAttribute('src'))),
     ).toEqual([
       '/awards/spirits-selection-2017-grand-gold.png',
-      '/awards/iwsc-2018-silver-outstanding.jpg',
+      '/awards/iwsc-2018-silver-outstanding.svg',
       '/awards/london-bronze-2022.svg',
       '/awards/points.svg',
     ])
@@ -253,7 +253,15 @@ test.describe('product detail pages', () => {
     ])
     await expect(results.getByRole('group')).toContainText(['2017', '2018', '2022', '2018'])
     await expect(results.getByText('Silver Outstanding')).toBeVisible()
-    await expect(stack.locator('img').nth(1)).toHaveCSS('mask-image', /iwsc-2018-mask\.svg/)
+    const iwsc = stack.locator('img').nth(1)
+    const opacity = await iwsc.evaluate(async (image: HTMLImageElement) => {
+      await image.decode()
+      const context = document.createElement('canvas').getContext('2d')!
+      context.drawImage(image, 0, 0, 100, 100)
+      const alpha = (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3]
+      return { corner: alpha(15, 5), medal: alpha(50, 45), ribbon: alpha(50, 90) }
+    })
+    expect(opacity).toEqual({ corner: 0, medal: 255, ribbon: 255 })
     await expect(results.getByRole('link', { name: /Spirits Selection/ })).toHaveAttribute(
       'href',
       'https://results.spiritsselection.com/en/results/2017/112492-vermouth-forzudo',

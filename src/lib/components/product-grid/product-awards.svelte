@@ -181,12 +181,6 @@
     }
   }
 
-  /* Keep the silver disc and ribbon, including the white lettering inside them. */
-  img[src$='iwsc-2018-silver-outstanding.jpg'] {
-    object-fit: contain;
-    mask: url('/awards/iwsc-2018-mask.svg') center / contain no-repeat;
-  }
-
   @media (hover: hover) {
     /* A narrow card doesn't leave enough space beside the centered buy button. */
     @container (width < 340px) {

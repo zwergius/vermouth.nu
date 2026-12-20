@@ -121,7 +121,7 @@ export const vermouths: Record<Handle, Vermouth> = {
         shortIssuer: 'IWSC',
         year: 2018,
         caption: 'Silver Outstanding',
-        artwork: 'iwsc-2018-silver-outstanding.jpg',
+        artwork: 'iwsc-2018-silver-outstanding.svg',
         sourceUrl: 'https://iwsc.net/files/iwsc2018-spirits-tasting-booklet-final.pdf#page=6',
       },
       {
