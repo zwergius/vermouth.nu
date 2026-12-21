@@ -362,6 +362,8 @@ test.describe('product detail pages', () => {
 
   test('the medal stack sticks below the header only within the bottle image', async ({ page }) => {
     await page.goto('/shop/forzudo-rojo')
+    // The title marquee fills on mount. Before then, hydration can replace the panel mid-scroll.
+    await expect(page.locator('main .marquee-content').first()).toHaveText(/\S/)
     const panel = page.locator('#award-bottle')
     const stack = panel.getByRole('navigation', { name: 'Udmærkelser' })
     await expect(stack).toBeVisible()
@@ -379,7 +381,9 @@ test.describe('product detail pages', () => {
         ])
         if (!badges || !bottle || !header)
           throw new Error(`Product layout incomplete at ${width}px`)
-        expect(badges.y).toBeGreaterThanOrEqual(header.y + header.height)
+        const headerBottom = header.y + header.height
+        expect(bottle.y).toBeLessThan(headerBottom)
+        expect(badges.y).toBeGreaterThanOrEqual(headerBottom)
         expect(badges.y + badges.height).toBeLessThanOrEqual(bottle.y + bottle.height)
         const middle = bottle.x + bottle.width / 2
         if (width < 1280) expect(badges.x + badges.width).toBeLessThan(middle)
