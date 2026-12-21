@@ -32,7 +32,7 @@
   } = $props()
   const {
     alcoholPercentage,
-    awards: professionalAwards,
+    awards: professionalAwards = [],
     image,
     origin,
     variantImages,
@@ -40,13 +40,11 @@
   const productPath = $derived(
     `/shop/${product.handle}?variant=${encodeURIComponent(variant.sku)}` as const,
   )
-  const MAX_BADGES = 3
-  const results = $derived(professionalAwards?.slice(0, MAX_BADGES) ?? [])
   const awards = $derived.by<(ProductAward | ReviewBadge)[]>(() => {
-    if (!reviewSummary || results.length === MAX_BADGES) return results
+    if (!reviewSummary) return professionalAwards
     const { formattedAverageRating, reviewCountLabel } = reviewLabels(reviewSummary, locale)
     return [
-      ...results,
+      ...professionalAwards,
       {
         kind: 'reviews',
         stars: Math.round(reviewSummary.average_rating),

@@ -20,7 +20,11 @@ new tab. Hovering or focusing a badge shows its result and issuer
 in a native popover. Browsers with popovers but no native interest invokers
 load the `interestfor` polyfill. The links also work without JavaScript.
 
-When a product has published reviews and fewer than three professional results,
-the grid shows the rounded Vermouth.nu rating inside a star. The hovercard shows
-the average to one decimal place and the review count. The star links to the
-selected variant's review section in the current tab.
+The grid and product pages show every professional result in the order listed
+in `products.ts`. Put medals and prizes first, followed by standalone scores.
+A medal awarded with points stays a single result.
+
+For products with published reviews, the grid shows the rounded Vermouth.nu
+rating in a star after all professional results on every size. The hovercard
+shows the average to one decimal place and the review count. The star links
+to the selected variant's review section in the current tab.

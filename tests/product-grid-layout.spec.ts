@@ -1,8 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('cards show up to three awards per product without changing variant navigation', async ({
-  page,
-}) => {
+test('cards show all professional awards without changing variant navigation', async ({ page }) => {
   await page.goto('/shop')
   const cards = page.locator('li.grid-item')
   const links = cards.locator('a[interestfor]')
@@ -18,14 +16,14 @@ test('cards show up to three awards per product without changing variant navigat
   const rojo = awards('forzudo-rojo')
   await expect(rojo).toHaveCount(2)
   for (const list of await rojo.all()) {
-    await expect(list.getByRole('link')).toHaveCount(3)
+    await expect(list.locator('a[rel~="external"]')).toHaveCount(4)
     await expect(list.locator('.points')).toHaveText('92')
     await expect(list.locator('.points')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     const icons = list.getByRole('img')
-    await expect(icons).toHaveCount(3)
     await expect(icons.nth(0)).toHaveAccessibleName('Grand Gold – Bruxelles')
     await expect(icons.nth(1)).toHaveAccessibleName('Sølv – IWSC')
-    await expect(icons.nth(2)).toHaveAccessibleName('92 point – Guía Peñín')
+    await expect(icons.nth(2)).toHaveAccessibleName('Bronze – LSC')
+    await expect(icons.nth(3)).toHaveAccessibleName('92 point – Guía Peñín')
     await expect(icons.nth(0)).toHaveAttribute(
       'src',
       '/awards/spirits-selection-2017-grand-gold.png',
@@ -33,7 +31,7 @@ test('cards show up to three awards per product without changing variant navigat
     await expect(icons.nth(1)).toHaveAttribute('src', '/awards/iwsc-2018-silver-outstanding.svg')
   }
   const blanco = awards('forzudo-blanco').first()
-  await expect(blanco.getByRole('link')).toHaveCount(3)
+  await expect(blanco.locator('a[rel~="external"]')).toHaveCount(3)
   await expect(blanco.locator('.points')).toHaveText('91')
   await expect(awards('sardino-rojo').first().locator('.points')).toHaveText('90')
   await expect(blanco.getByRole('img', { name: 'Guld – Bruxelles' })).toHaveAttribute(
@@ -167,9 +165,6 @@ test('grid stars use Vermouth.nu reviews and link to each selected size', async 
     await page.keyboard.press('Escape')
   }
   expect(requests).toEqual([])
-  const full = page.locator('li.grid-item:has(> a[href^="/shop/forzudo-rojo?"])').first()
-  await expect(full.locator('.awards a')).toHaveCount(3)
-  await expect(full.locator('.points')).toHaveText('92')
 
   if (count) {
     const card = cards.last()
@@ -255,7 +250,13 @@ test('keyboard focus previews each award and Escape keeps focus on its link', as
   await card.locator(':scope > a').focus()
   await expect(tooltip).toHaveCount(0)
 
-  for (const [index, title] of ['Grand Gold · 2017', 'Sølv · 2018', '92 point · 2018'].entries()) {
+  const results = [
+    'Grand Gold · 2017',
+    'Sølv · 2018',
+    'Bronze · 70 point · 2022',
+    '92 point · 2018',
+  ]
+  for (const [index, title] of results.entries()) {
     await page.keyboard.press('Tab')
     const link = card.locator('.awards a').nth(index)
     await expect(link).toBeFocused()
@@ -277,8 +278,8 @@ test('keyboard focus previews each award and Escape keeps focus on its link', as
     await expect(link).toBeFocused()
   }
   await page.keyboard.press('Shift+Tab')
-  await expect(tooltip.locator('strong')).toHaveText('Sølv · 2018')
-  await card.locator('.awards a').nth(1).blur()
+  await expect(tooltip.locator('strong')).toHaveText('Bronze · 70 point · 2022')
+  await card.locator('.awards a').nth(2).blur()
   await expect(tooltip).toHaveCount(0)
 })
 

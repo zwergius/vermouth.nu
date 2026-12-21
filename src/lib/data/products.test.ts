@@ -6,6 +6,17 @@ describe('static product data', () => {
     expect(getVermouth('sardino-rojo')).toBe(vermouths['sardino-rojo'])
   })
 
+  it('lists medals and prizes before standalone scores for every product', () => {
+    for (const [handle, { awards = [] }] of Object.entries(vermouths)) {
+      const firstScore = awards.findIndex((award) => award.kind === 'score')
+      if (firstScore === -1) continue
+      expect(
+        awards.slice(firstScore).every((award) => award.kind === 'score'),
+        handle,
+      ).toBe(true)
+    }
+  })
+
   it('keeps medal and points from one competition in a single result', () => {
     const london = vermouths['forzudo-blanco'].awards?.filter(
       (award) => award.issuer === 'London Spirits Competition',

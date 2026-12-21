@@ -45,7 +45,7 @@ export type ProductAward = {
 
 export interface Vermouth {
   alcoholPercentage: string
-  /** Editorial order. The grid shows the first three results for every size. */
+  /** Shared display order for all sizes. List medals and prizes before standalone scores. */
   awards?: ProductAward[]
   extraImages: Array<{ altText: string; url: string }>
   image: string
@@ -126,12 +126,6 @@ export const vermouths: Record<Handle, Vermouth> = {
         sourceUrl: 'https://iwsc.net/files/iwsc2018-spirits-tasting-booklet-final.pdf#page=6',
       },
       {
-        ...PENIN_EXCELLENT_SCORE,
-        year: 2018,
-        points: 92,
-        sourceUrl: 'https://guiapenin.wine/guide/vermouth/forzudo_rojo_r/es',
-      },
-      {
         kind: 'medal',
         medal: 'Bronze',
         issuer: 'London Spirits Competition',
@@ -141,6 +135,12 @@ export const vermouths: Record<Handle, Vermouth> = {
         artwork: 'london-bronze-2022.svg',
         sourceUrl:
           'https://londonspiritscompetition.com/en/winner-brands/spirits/2022/forzudo-food-drinks-s-l--2620/vermouth-forzudo-rojo-4906.htm',
+      },
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2018,
+        points: 92,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/forzudo_rojo_r/es',
       },
     ],
     brand: 'Forzudo',
