@@ -4,6 +4,7 @@ Vermouth.nu confirmed permission to use the competition artwork. The files in
 `static/awards/` are served locally. Match each medal to its competition, year,
 result and product in `src/lib/data/products.ts`.
 
+- **World Vermouth Awards 2025 Silver** — [7 Artemisiæ, Sweet Vermouth](https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025). The medal comes from the upper right of the product photo supplied by Vermouth.nu, saved as a lossless WebP.
 - **Spirits Selection 2017 Grand Gold** — [Organizer's medal](https://img.concoursmondial.com/medals/web/ssel2017-grand-gold-medal.png) for [Forzudo Rojo](https://results.spiritsselection.com/en/results/2017/112492-vermouth-forzudo).
 - **Spirits Selection 2020 Gold** — [Organizer's medal](https://img.concoursmondial.com/medals/web/ssel2020-gold-medal.png) for [Forzudo Blanco](https://results.spiritsselection.com/en/results/2020/146517-vermouth-forzudo-blanco).
 - **IWSC 2018 Silver Outstanding** — [Forzudo press kit, page 3](https://forzudo.es/wp-content/uploads/2019/10/dossier-vermouth-forzudo-esp-web.pdf#page=3). The SVG embeds the original JPEG and clips it to the medal and ribbon, preserving the white lettering.
@@ -12,10 +13,10 @@ result and product in `src/lib/data/products.ts`.
 
 The grid and product pages use the competition medals above when available.
 Vermouth.nu supplied the fallback medals and the points, trophy and star illustrations.
-For 7 Artemisiæ, the supplied silver medal represents the [World Vermouth Awards result](https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025).
 
-Only professional results are recorded in `products.ts`. Grid badges open external
-sources in a new tab. Hovering or focusing the badge shows its result and issuer
+Only professional results are recorded in `products.ts`. Grid cards show linked
+icons without permanent labels. Professional badges open external sources in a
+new tab. Hovering or focusing a badge shows its result and issuer
 in a native popover. Browsers with popovers but no native interest invokers
 load the `interestfor` polyfill. The links also work without JavaScript.
 

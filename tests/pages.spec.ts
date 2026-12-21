@@ -474,7 +474,9 @@ test.describe('product detail pages', () => {
     await page.locator(`main a[href="${productPath}"]`).click()
     await expect(page).toHaveURL(productPath)
     await expect(page.locator('#award-results').getByRole('button')).toHaveCount(0)
-    await expect(page.locator('#award-bottle nav img')).toHaveAttribute('src', '/awards/silver.svg')
+    const medal = '/awards/world-vermouth-awards-2025-silver.webp'
+    await expect(page.locator('#award-bottle nav img')).toHaveAttribute('src', medal)
+    await expect(page.locator('#award-results img')).toHaveAttribute('src', medal)
     await expect(
       page.getByRole('link', { name: 'World Vermouth Awards', exact: true }),
     ).toHaveAttribute(

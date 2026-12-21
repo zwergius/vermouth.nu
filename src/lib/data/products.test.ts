@@ -26,6 +26,9 @@ describe('static product data', () => {
     expect(vermouths['sardino-rojo'].awards).toEqual([
       expect.objectContaining({ kind: 'score', issuer: 'Nicks Wine Merchants', points: 90 }),
     ])
+    expect(vermouths['carmeleta-orange'].awards).toEqual([
+      expect.objectContaining({ kind: 'score', issuer: 'Guía Peñín', points: 90 }),
+    ])
     expect(vermouths.tabira.awards).toEqual([
       expect.objectContaining({
         kind: 'medal',

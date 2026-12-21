@@ -74,6 +74,7 @@ export const vermouths: Record<Handle, Vermouth> = {
         issuer: 'World Vermouth Awards',
         year: 2025,
         caption: 'Sweet Vermouth',
+        artwork: 'world-vermouth-awards-2025-silver.webp',
         sourceUrl:
           'https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025',
       },

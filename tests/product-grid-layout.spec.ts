@@ -54,7 +54,7 @@ test('cards show up to three awards per product without changing variant navigat
   )
   await expect(
     awards('7-artemisiae').getByRole('img', { name: 'Sølv – World Vermouth Awards' }),
-  ).toHaveAttribute('src', '/awards/silver.svg')
+  ).toHaveAttribute('src', '/awards/world-vermouth-awards-2025-silver.webp')
   await expect(
     awards('carmeleta-blanco').getByRole('img', { name: 'Præmie – Montserrat' }),
   ).toBeVisible()
@@ -80,6 +80,10 @@ test('hovering a grid award shows its details and keeps the product visible', as
   const card = page.locator('li.grid-item:has(> a[href^="/shop/forzudo-blanco?"])').first()
   const icons = card.locator('.awards a')
   const tooltip = page.getByRole('tooltip')
+  await expect(icons.nth(1)).toHaveAccessibleName(/Bronze – LSC/)
+  await expect(card.getByRole('list')).not.toContainText(/Bronze|LSC|London Spirits Competition/, {
+    useInnerText: true,
+  })
   await expect(tooltip).toHaveCount(0)
   await icons.nth(1).hover()
   await expect(tooltip).toContainText('Bronze · 75 point · 2022')
