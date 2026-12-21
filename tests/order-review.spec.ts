@@ -70,8 +70,15 @@ test.describe('order product review page', () => {
     const first = page.getByRole('article').first()
     const second = page.getByRole('article').nth(1)
     const remaining = second.getByRole('button', { name: 'SEND ANMELDELSE' })
+    await remaining.click()
+    await expect(second.getByRole('alert')).toHaveText('Vælg venligst en vurdering.')
+    await expect(second.getByRole('radio').first()).toHaveAccessibleDescription(
+      'Vælg venligst en vurdering.',
+    )
+    await expect(first.getByRole('alert')).toHaveCount(0)
     await second.getByLabel('Din anmeldelse').fill('Min kladde')
     await second.getByText('3★').click()
+    await expect(second.getByRole('alert')).toHaveCount(0)
     await first.getByText('5★').click()
     await first.getByRole('button', { name: 'SEND ANMELDELSE' }).click()
     await expect(first.getByRole('status')).toContainText('Tak for din anmeldelse')

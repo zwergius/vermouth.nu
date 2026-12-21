@@ -63,13 +63,18 @@ Customers can submit a subset and return through the same link. The browser reme
 successful submissions locally, not drafts or customer details. This is a display hint,
 not a cross-device record or a substitute for server validation.
 
-For packages, keep `packageContents` in `src/lib/data/products.ts` in sync with the
-individual Medusa product handles. The form and `submitReview` expand the same list;
-the action checks the product and source line against the order before sending the
-review for moderation. When a bottle was also bought separately, the form uses that
-standalone line and the review retains all verified source lines. If a package member
-cannot be resolved, the page asks the customer to try again later. Verified products
-remain reviewable; the package itself never becomes a fallback.
+The review page and `submitReview` read the ordered variant’s inventory from Medusa.
+For each package stock item, exactly one distinct non-package product must have a
+variant using only that item. Other kits can share the stock. Missing or ambiguous
+matches show a retry notice and never authorize a review. Verified products stay
+available. A separate purchase takes precedence as the form source. The action
+rechecks that exact product/line pair and retains all verified lines for moderation.
+
+These are current inventory links, not a purchase-time snapshot. Keep the original
+variant intact when changing a package’s contents. Classify packages under `packs`;
+keep `PACKAGE_HANDLES` in the review route as a guard for removed variants, not a
+list of their members. Verify the expected products in the route fixtures when the
+catalog changes.
 
 Run `pnpm test:unit --run 'src/routes/ordrer/[id]/anmeld'` for fixture coverage and
 `pnpm test:integration tests/order-review.spec.ts` with a configured storefront and a

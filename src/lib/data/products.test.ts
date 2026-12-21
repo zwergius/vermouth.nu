@@ -28,13 +28,8 @@ describe('static product data', () => {
     'mix-white',
     'mix-trio',
     'nytaars-saettet',
-  ] as const)('uses individual products instead of shared tasting scores for %s', (handle) => {
+  ] as const)('omits shared tasting scores for the %s package', (handle) => {
     expect(vermouths[handle].scores).toBeUndefined()
-    const contents = vermouths[handle].packageContents ?? []
-    expect(contents.length).toBeGreaterThan(1)
-    for (const product of contents) {
-      expect(vermouths[product].packageContents).toBeUndefined()
-    }
   })
 
   it.each([undefined, null, '', 'removed-product'])('rejects an unknown handle %s', (handle) => {

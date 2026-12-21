@@ -1,8 +1,26 @@
-import type { Actions } from './$types'
+import type { Actions, PageServerLoad } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import type { HttpTypes } from '@medusajs/types'
+import { getVermouth } from '$lib/data/products'
 import { sdk } from '$lib/medusa'
-import { getReviewableItems, type ReviewableItem } from './reviewable-items'
+
+type ReviewableItem = {
+  productId: string
+  productHandle: string | null
+  title: string
+  image: string | null
+  sourceLineId: string
+  lineItemIds: string[]
+}
+
+// StoreProductVariant omits this optional Store API projection.
+type Product = { id: string; handle: string; title: string; categories?: { handle: string }[] }
+type InventoryLink = {
+  inventory_item_id: string
+  inventory?: {
+    variants?: { product?: Product; inventory_items?: { inventory_item_id: string }[] }[]
+  }
+}
 
 type CreateProductReviewInput = {
   rating: number
@@ -21,15 +39,127 @@ function getString(value: FormDataEntryValue | null) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+// Even if the variant disappears, never offer the package itself for review.
+// Handles can exclude kits, but cannot authorize any of their members.
+const PACKAGE_HANDLES = new Set([
+  'forzudo-combo',
+  'sardino-combo',
+  'carmeleta-combo',
+  'mix-red',
+  'mix-white',
+  'mix-trio',
+  'nytaars-saettet',
+])
+const ORDER_FIELDS =
+  'id,display_id,email,items.id,items.product_id,items.product_handle,items.product_title,items.title,items.variant.product.categories.handle'
+const INVENTORY_FIELDS = [
+  'items.variant.inventory_items.inventory_item_id',
+  'items.variant.inventory_items.inventory.variants.product.id',
+  'items.variant.inventory_items.inventory.variants.product.handle',
+  'items.variant.inventory_items.inventory.variants.product.title',
+  'items.variant.inventory_items.inventory.variants.product.categories.handle',
+  'items.variant.inventory_items.inventory.variants.inventory_items.inventory_item_id',
+]
+
 async function getOrder(orderId: string) {
   try {
-    const { order } = await sdk.store.order.retrieve(orderId)
+    const { order } = await sdk.store.order.retrieve(orderId, {
+      fields: [ORDER_FIELDS, ...INVENTORY_FIELDS].join(','),
+    })
     return order
-  } catch (orderError) {
-    console.error('order.retrieve failed with error: ', orderError)
-    error(404, 'Ordren blev ikke fundet.')
+  } catch {
+    // Keep directly purchased products available if inventory expansion is unavailable.
+    try {
+      const { order } = await sdk.store.order.retrieve(orderId, { fields: ORDER_FIELDS })
+      return order
+    } catch {
+      error(404, 'Ordren blev ikke fundet.')
+    }
   }
 }
+
+function isPackage(product: Pick<Product, 'handle' | 'categories'>) {
+  return (
+    PACKAGE_HANDLES.has(product.handle) ||
+    product.categories?.some(({ handle }) => handle === 'packs')
+  )
+}
+
+function getBottle(link: InventoryLink, packageId: string) {
+  if (!link?.inventory_item_id) return
+  // The reverse relation includes every kit using this stock, not just the bottle.
+  const bottles = new Map<string, Product>()
+  for (const variant of link.inventory?.variants ?? []) {
+    const product = variant?.product
+    const stock = variant?.inventory_items
+    if (!product?.id || !stock?.length) return
+    if (product.id === packageId || stock.length !== 1 || isPackage(product)) continue
+    if (stock[0]?.inventory_item_id !== link.inventory_item_id) return
+    if (!product.handle || !product.title) return
+    bottles.set(product.id, product)
+  }
+  if (bottles.size === 1) return bottles.values().next().value
+}
+
+async function getReviewOrder(orderId: string) {
+  const order = await getOrder(orderId)
+  const products = new Map<string, ReviewableItem>()
+  const incompleteLines = new Set<string>()
+
+  function addProduct(
+    line: HttpTypes.StoreOrderLineItem,
+    id: string,
+    handle: string | null,
+    title: string,
+  ) {
+    const existing = products.get(id)
+    if (existing) {
+      if (!existing.lineItemIds.includes(line.id)) existing.lineItemIds.push(line.id)
+      // The direct source remains verifiable during an inventory outage.
+      if (line.product_id === id) existing.sourceLineId = line.id
+      return
+    }
+    products.set(id, {
+      productId: id,
+      productHandle: handle,
+      title,
+      image: getVermouth(handle)?.image ?? null,
+      sourceLineId: line.id,
+      lineItemIds: [line.id],
+    })
+  }
+
+  for (const line of order.items ?? []) {
+    if (!line.id || !line.product_id) continue
+    const variant = line.variant as
+      | (HttpTypes.StoreProductVariant & { inventory_items?: InventoryLink[] })
+      | undefined
+    const links = variant?.inventory_items ?? []
+    const packaged = isPackage({
+      handle: line.product_handle ?? '',
+      categories: variant?.product?.categories ?? [],
+    })
+    if (!packaged && links.length <= 1) {
+      addProduct(line, line.product_id, line.product_handle, line.product_title ?? line.title)
+      continue
+    }
+    if (links.length < 2) incompleteLines.add(line.id)
+    for (const link of links) {
+      const bottle = getBottle(link, line.product_id)
+      if (bottle) addProduct(line, bottle.id, bottle.handle, bottle.title)
+      else incompleteLines.add(line.id)
+    }
+  }
+  return { order, products, incompleteLines }
+}
+
+export const load = (async ({ params }) => {
+  const { products, incompleteLines } = await getReviewOrder(params.id)
+  return {
+    reviewableItems: [...products.values()],
+    missingPackageProducts: incompleteLines.size > 0,
+  }
+}) satisfies PageServerLoad
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -93,18 +223,14 @@ function getReviewPayload(formData: FormData, order: HttpTypes.StoreOrder, item:
 
 export const actions = {
   submitReview: async ({ fetch, params, request }) => {
-    const order = await getOrder(params.id)
+    const { order, products, incompleteLines } = await getReviewOrder(params.id)
     const formData = await request.formData()
     const productId = getString(formData.get('product_id'))
     const lineItemId = getString(formData.get('line_item_id'))
-    const { reviewableItems, missingPackageProducts } = await getReviewableItems(order)
-    const item = reviewableItems.find(
-      (reviewableItem) =>
-        reviewableItem.productId === productId && reviewableItem.lineItemIds.includes(lineItemId),
-    )
+    const item = products.get(productId)
 
-    if (!item) {
-      if (missingPackageProducts) {
+    if (!item?.lineItemIds.includes(lineItemId)) {
+      if (incompleteLines.has(lineItemId)) {
         return fail(503, { message: 'Produkterne kunne ikke hentes. Prøv igen.', productId })
       }
       return fail(403, {
