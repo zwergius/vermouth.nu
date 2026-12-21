@@ -116,7 +116,10 @@ test('hovering a grid award shows its details and keeps the product visible', as
 })
 
 test('grid stars use Vermouth.nu reviews and link to each selected size', async ({ page }) => {
-  await page.goto('/shop/sardino-rojo?variant=sardino-rojo-75cl-bottle')
+  const reviewLimit = 20
+  await page.goto(
+    `/shop/sardino-rojo?variant=sardino-rojo-75cl-bottle&reviews_limit=${reviewLimit}`,
+  )
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sardino Rojo')
   const [count] = await page
     .locator('a[href="#product-reviews"]')
@@ -124,6 +127,19 @@ test('grid stars use Vermouth.nu reviews and link to each selected size', async 
   const [score] = await page
     .locator('#product-reviews [aria-label$="ud af 5 stjerner"]')
     .allInnerTexts()
+  // Calculate the expected digit from individual ratings when all reviews fit on one page.
+  const reviewCount = count ? Number.parseInt(count, 10) : 0
+  let expectedStar: string | RegExp = /^[1-5]$/
+  if (reviewCount > 0 && reviewCount <= reviewLimit) {
+    const ratings = await page
+      .locator('#product-review-list [role="img"]')
+      .evaluateAll((stars) =>
+        stars.map((star) => Number.parseInt(star.getAttribute('aria-label')!, 10)),
+      )
+    expect(ratings).toHaveLength(reviewCount)
+    const average = ratings.reduce((sum, value) => sum + value, 0) / reviewCount
+    expectedStar = String(Math.round(average))
+  }
   const requests: string[] = []
   page.on('request', (request) => {
     if (request.url().includes('/reviews?')) requests.push(request.url())
@@ -141,7 +157,8 @@ test('grid stars use Vermouth.nu reviews and link to each selected size', async 
     const star = card.getByRole('img', { name: `${score} – ${count} på Vermouth.nu` })
     await expect(star).toHaveAttribute('src', '/awards/star.svg')
     const rating = card.locator('img[src$="star.svg"] + strong')
-    await expect(rating).toHaveText(/^[1-5]$/)
+    await expect(rating).toBeVisible()
+    await expect(rating).toHaveText(expectedStar)
     await expect(rating).toHaveAttribute('aria-hidden', 'true')
     const points = card.locator('a > img[src$="points.svg"]')
     const fontSize = await card

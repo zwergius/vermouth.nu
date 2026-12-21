@@ -114,6 +114,24 @@ it('renders each size’s rating after all professional awards on the server', (
   expect(reviewLink).toBeGreaterThan(score)
 })
 
+it.each([
+  { average: 4.25, count: 4, star: 4, label: '4,3/5' },
+  { average: 454 / 101, count: 101, star: 4, label: '4,5/5' },
+  { average: 4.5, count: 2, star: 5, label: '4,5/5' },
+  { average: 85 / 21, count: 21, star: 4, label: '4/5' },
+  { average: 5, count: 1, star: 5, label: '5/5' },
+])(
+  'rounds $average independently to star $star and hovercard $label',
+  ({ average, count, star, label }) => {
+    const { body } = renderShop(
+      { red: [], white: [product('sardino-blanco')], other: [], packs: [] },
+      { 'sardino-blanco': { average_rating: average, review_count: count } },
+    )
+    expect(body).toContain(`aria-hidden="true">${star}</strong>`)
+    expect(body).toContain(`>${label}</strong>`)
+  },
+)
+
 function renderProductOrder(products: HttpTypes.StoreProduct[]) {
   const { body } = renderShop({ red: products, white: [], other: [], packs: [] })
   return [...body.matchAll(/href="\/shop\/([^?" ]+)\?variant=/g)].map(([, handle]) => handle)

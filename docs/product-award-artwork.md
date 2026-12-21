@@ -24,7 +24,8 @@ The grid and product pages show every professional result in the order listed
 in `products.ts`. Put medals and prizes first, followed by standalone scores.
 A medal awarded with points stays a single result.
 
-For products with published reviews, the grid shows the rounded Vermouth.nu
-rating in a star after all professional results on every size. The hovercard
-shows the average to one decimal place and the review count. The star links
-to the selected variant's review section in the current tab.
+For products with published reviews, the grid shows the Vermouth.nu star last
+on every size. Round the published average independently for each display.
+The star shows the nearest whole number. Its hovercard shows the review count
+and up to one decimal place, omitting trailing zeros (e.g. `4,3/5` or `5/5`).
+The star links to the selected variant's review section in the current tab.

@@ -43,9 +43,27 @@ it('loads ratings with the catalog and only sends published aggregates to the br
   expect(listProducts).toHaveBeenCalledOnce()
   const { fields } = listProducts.mock.calls[0][0]
   expect(fields.split(',')).toEqual(expect.arrayContaining(['+reviews.rating', '+reviews.status']))
-  expect(result?.reviewSummaries).toEqual({ sardino: { average_rating: 4.67, review_count: 3 } })
+  expect(result?.reviewSummaries).toEqual({ sardino: { average_rating: 14 / 3, review_count: 3 } })
   expect(result?.categories).toEqual({ red: [product], packs: [product], other: [], white: [] })
 })
+
+it.each([
+  { fours: 51, fives: 50, average: 454 / 101 },
+  { fours: 20, fives: 1, average: 85 / 21 },
+])(
+  'keeps the unrounded average of $fours fours and $fives fives',
+  async ({ fours, fives, average }) => {
+    const reviews = [
+      ...Array(fours).fill({ rating: 4, status: 'published' }),
+      ...Array(fives).fill({ rating: 5, status: 'published' }),
+    ]
+    const result = await loadCatalog([{ id: 'sardino', reviews }])
+    expect(result?.reviewSummaries.sardino).toEqual({
+      average_rating: average,
+      review_count: fours + fives,
+    })
+  },
+)
 
 it('omits summaries for products without published reviews', async () => {
   const result = await loadCatalog([

@@ -23,8 +23,7 @@ function summarizeReviews(reviews: ProductRating[] = []): ReviewSummary | undefi
 
   const total = published.reduce((sum, { rating }) => sum + rating, 0)
   return {
-    // Match the precision of the ratings plugin's product detail response.
-    average_rating: Number((total / published.length).toFixed(2)),
+    average_rating: total / published.length,
     review_count: published.length,
   }
 }

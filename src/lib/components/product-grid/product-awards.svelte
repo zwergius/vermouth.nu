@@ -19,10 +19,9 @@
   }
 
   export function reviewLabels(reviews: ReviewSummary, locale: string) {
-    const average = Math.round(reviews.average_rating * 10) / 10
     return {
       formattedAverageRating: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-        average,
+        reviews.average_rating,
       ),
       reviewCountLabel: `${reviews.review_count} ${reviews.review_count === 1 ? 'anmeldelse' : 'anmeldelser'}`,
     }
