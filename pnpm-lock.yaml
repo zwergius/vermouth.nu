@@ -14,6 +14,9 @@ importers:
       '@medusajs/types':
         specifier: ^2.13.1
         version: 2.13.1(vite@7.2.2(jiti@1.21.7)(yaml@2.8.1))
+      interestfor:
+        specifier: ^1.0.14
+        version: 1.0.14
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.1
@@ -1529,6 +1532,9 @@ packages:
   imurmurhash@0.1.4:
     resolution: {integrity: sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==}
     engines: {node: '>=0.8.19'}
+
+  interestfor@1.0.14:
+    resolution: {integrity: sha512-EVSz6IH9dmbicI+wt51ve5Sylq3aKAFF2ex8c1uM+2J6jf4L4PqWNNcCDu2IogZy1makQWZx/f6kY455JpmxTQ==}
 
   is-binary-path@2.1.0:
     resolution: {integrity: sha512-ZMERYes6pDydyuGidse7OsHxtbI7WVeUEozgR/g7rd0xUimYNlvZRE/K2MgZTjWy725IfelLeVcEM97mmtRGXw==}
@@ -3582,6 +3588,8 @@ snapshots:
       resolve-from: 4.0.0
 
   imurmurhash@0.1.4: {}
+
+  interestfor@1.0.14: {}
 
   is-binary-path@2.1.0:
     dependencies:

@@ -12,6 +12,12 @@ declare global {
   }
 }
 
+declare module 'svelte/elements' {
+  interface HTMLAnchorAttributes {
+    interestfor?: string
+  }
+}
+
 declare module '$env/static/public' {
   export const PUBLIC_COOKIE_YES_ID: string
   export const PUBLIC_GA_MEASUREMENT_ID: string

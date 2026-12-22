@@ -29,7 +29,10 @@
   import { formatPrice } from '$lib/helpers/numbers'
   import { Form, QuantitySelector, RadioGroup } from '$lib/components/form-controls'
   import Marquee from '$lib/components/marquee.svelte'
-  import ProductGridItem from '$lib/components/product-grid-item.svelte'
+  import AwardIcon, { awardResult } from '$lib/components/award-icon.svelte'
+  import AwardSpotlight from './award-spotlight.svelte'
+  import { reviewLabels } from '$lib/components/product-grid/product-awards.svelte'
+  import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import ProductSliders from '$lib/components/product-sliders.svelte'
   import Seo from '$lib/components/SEO.svelte'
   import { afterNavigate, goto } from '$app/navigation'
@@ -49,6 +52,7 @@
   const { cart, locale, product, purchasesPaused, region } = $derived(data)
   const {
     alcoholPercentage,
+    awards,
     extraImages,
     image,
     origin,
@@ -122,14 +126,8 @@
   )
   const reviews = $derived(data.reviews)
   const visibleReviews = $derived(data.reviews.reviews)
-  const averageRating = $derived(Math.round(reviews.average_rating * 10) / 10)
-  const formattedAverageRating = $derived(
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(averageRating),
-  )
+  const { formattedAverageRating, reviewCountLabel } = $derived(reviewLabels(reviews, locale))
   const hasReviews = $derived(reviews.review_count > 0)
-  const reviewCountLabel = $derived(
-    `${reviews.review_count} ${reviews.review_count === 1 ? 'anmeldelse' : 'anmeldelser'}`,
-  )
   const visibleReviewCount = $derived(reviews.offset + visibleReviews.length)
   const remainingReviewCount = $derived(Math.max(reviews.review_count - visibleReviewCount, 0))
   const hasMoreReviews = $derived(remainingReviewCount > 0)
@@ -198,10 +196,6 @@
 
     buttonState = 'default'
     event.currentTarget.form?.requestSubmit()
-  }
-
-  function getRatingPercentage(rating: number) {
-    return `${Math.max(0, Math.min(5, rating)) * 20}%`
   }
 
   function formatReviewDate(date: string) {
@@ -284,6 +278,17 @@
   })
 </script>
 
+{#snippet ratingStars(rating: number)}
+  <span
+    class="flex shrink-0"
+    style:mask-image="linear-gradient(to right, black {rating * 20}%, rgb(0 0 0 / 25%) 0)"
+  >
+    {#each [1, 2, 3, 4, 5] as star (star)}
+      <img class="size-5 sm:size-6" src="/awards/star.svg" alt="" width="24" height="24" />
+    {/each}
+  </span>
+{/snippet}
+
 <svelte:head>
   <link
     rel="canonical"
@@ -306,39 +311,35 @@
     <div class="float-right ml-4 h-20 w-20">
       {#if priceDisplay?.savingsPercent}
         <div
-          class="quantity-savings flex size-16 flex-col items-center justify-center rounded-full bg-brand-blue text-center text-xs font-bold leading-tight text-white md:size-20"
+          class="quantity-savings flex size-16 flex-col items-center justify-center gap-0.5 rounded-full bg-white text-center font-bold leading-none text-brand-red [rotate:10deg] md:size-20"
           data-testid="quantity-savings"
           role="status"
           aria-label="Spar {priceDisplay.savingsPercent}%"
         >
-          <span>Spar</span>
-          <span>{priceDisplay.savingsPercent}%</span>
+          <span class="text-[0.875rem] uppercase md:text-[1rem]">Spar</span>
+          <span class="text-[1.125rem] md:text-[1.375rem]">{priceDisplay.savingsPercent}%</span>
         </div>
       {/if}
     </div>
     {#if hasReviews}
-      <div class="mb-1 text-brand-blue">
-        <div class="flex items-center gap-3">
-          <p
-            class="relative inline-block shrink-0 text-base font-bold leading-none tracking-normal"
+      <div class="mb-1 flex">
+        <a
+          class="flex flex-wrap items-center gap-x-2 text-xs font-bold text-brand-blue sm:gap-x-3"
+          aria-label={reviewCountLabel}
+          aria-describedby="product-average-rating"
+          href="#product-reviews"
+        >
+          <span
+            id="product-average-rating"
+            role="img"
             aria-label="{formattedAverageRating} ud af 5 stjerner"
+            class="inline-flex items-center gap-1 sm:gap-2"
           >
-            <span aria-hidden="true" class="text-brand-blue/25">★★★★★</span>
-            <span
-              aria-hidden="true"
-              class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap text-brand-blue"
-              style:width={getRatingPercentage(reviews.average_rating)}
-            >
-              ★★★★★
-            </span>
-          </p>
-          <a
-            class="whitespace-nowrap text-xs font-bold text-brand-blue underline underline-offset-2"
-            href="#product-reviews"
-          >
-            {reviewCountLabel}
-          </a>
-        </div>
+            {@render ratingStars(reviews.average_rating)}
+            {formattedAverageRating}/5
+          </span>
+          <span class="whitespace-nowrap underline underline-offset-2">{reviewCountLabel}</span>
+        </a>
       </div>
     {/if}
     <p class="mb-6 text-xs font-bold">{product.subtitle}</p>
@@ -496,8 +497,31 @@
     <p class="text-sm">{recommendation}</p>
   </div>
   <div
-    class="border-b border-black lg:border-0 py-10 lg:py-20 flex justify-center w-full lg:basis-1/2"
+    id="award-bottle"
+    class="relative flex w-full scroll-mt-[var(--header-height)] justify-center border-b border-black py-10 lg:basis-1/2 lg:items-center lg:border-0 lg:py-20"
   >
+    {#if awards?.length}
+      <div
+        class="pointer-events-none absolute inset-y-[var(--inset)] left-4 z-10 [--inset:1rem] md:[--inset:2.5rem] md:max-lg:left-10 xl:left-auto xl:right-4"
+      >
+        <nav
+          aria-label="Udmærkelser"
+          class="pointer-events-auto sticky top-[calc(var(--header-height)+var(--inset))] flex flex-col gap-2 [--seal:clamp(2.875rem,10vw,4.75rem)] md:gap-4"
+        >
+          {#each awards as award, index (award.sourceUrl)}
+            {@const label = `${awardResult(award)} – ${award.issuer}`}
+            <a
+              class="rounded-full focus-visible:outline focus-visible:outline-brand-blue motion-safe:transition-transform motion-safe:hover:scale-110"
+              href="#award-result-{index}"
+              title={label}
+              aria-label={label}
+            >
+              <AwardIcon {award} />
+            </a>
+          {/each}
+        </nav>
+      </div>
+    {/if}
     <div class="aspect-square w-full max-w-[896px] lg:mx-auto">
       {#key variant.sku}
         <img
@@ -528,7 +552,7 @@
     />
   </li>
   <li
-    class="relative aspect-square flex flex-col justify-center border-x border-black max-lg:empty:hidden"
+    class="relative aspect-square flex flex-col justify-center border-x border-black max-lg:empty:hidden sm:max-lg:aspect-auto sm:max-lg:py-10"
   >
     {#if scores}
       <ProductSliders {scores} />
@@ -548,14 +572,24 @@
   </li>
 </ul>
 
+{#if awards?.length}
+  {#key product.id}
+    <AwardSpotlight {awards} />
+  {/key}
+{/if}
+
 {#if hasReviews}
   <section
-    class="border-b border-black px-11 py-12 text-brand-blue lg:px-20 lg:py-20 2xl:px-32"
+    class="scroll-mt-[var(--header-height)] border-b border-black px-4 py-12 text-brand-blue sm:px-11 lg:px-20 lg:py-20 2xl:px-32"
     id="product-reviews"
   >
-    <div class="mb-12 flex items-end justify-between gap-6 border-b border-black pb-5">
-      <h2 class="text-base font-bold uppercase md:text-lg">SMAGT &amp; VURDERET</h2>
-      <div class="text-right">
+    <div
+      class="mb-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-black pb-5"
+    >
+      <h2 class="text-[clamp(1.25rem,6.5vw,1.75rem)] font-bold uppercase leading-tight md:text-lg">
+        SMAGT &amp; VURDERET
+      </h2>
+      <div class="flex flex-wrap items-baseline gap-x-3 sm:block sm:text-right">
         <p
           class="text-xl font-bold md:text-[3rem]/[3.5rem]"
           aria-label="{formattedAverageRating} ud af 5 stjerner"
@@ -565,25 +599,18 @@
         <p class="text-xs font-bold text-black">{reviewCountLabel}</p>
       </div>
     </div>
-    <ul class="grid gap-10 lg:grid-cols-2" id="product-review-list">
+    <ul
+      class="grid grid-cols-1 gap-10 [overflow-wrap:anywhere] lg:grid-cols-2"
+      id="product-review-list"
+    >
       {#each visibleReviews as review (review.id)}
         <li
-          class="grid gap-4 border-t border-black pt-6 first:border-t-0 lg:[&:nth-child(-n+2)]:border-t-0"
+          class="grid content-start gap-4 border-t border-black pt-6 first:border-t-0 lg:[&:nth-child(-n+2)]:border-t-0"
         >
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p
-              class="relative inline-block text-[1.5rem]/[1.5rem] font-bold"
-              aria-label="{review.rating} ud af 5 stjerner"
-            >
-              <span aria-hidden="true" class="text-brand-blue/25">★★★★★</span>
-              <span
-                aria-hidden="true"
-                class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap text-brand-blue"
-                style:width={getRatingPercentage(review.rating)}
-              >
-                ★★★★★
-              </span>
-            </p>
+            <span role="img" aria-label="{review.rating} ud af 5 stjerner">
+              {@render ratingStars(review.rating)}
+            </span>
             <p class="text-xs font-bold text-black">{formatReviewDate(review.created_at)}</p>
           </div>
           {#if review.title}
@@ -629,7 +656,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each red as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -637,7 +670,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each white as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -645,7 +684,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each other as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 
@@ -653,7 +698,13 @@
 
 <ul class="grid-layout border-b border-black">
   {#each packs as { product, variant } (variant.sku)}
-    <ProductGridItem currencyCode={region.currency_code} {locale} {product} {variant} />
+    <ProductGridItem
+      currencyCode={region.currency_code}
+      {locale}
+      {product}
+      reviewSummary={data.reviewSummaries[product.id]}
+      {variant}
+    />
   {/each}
 </ul>
 

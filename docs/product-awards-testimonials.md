@@ -16,7 +16,7 @@ rating platforms.
 | Sardino Rojo                    | Nicks Wine Merchants score: 90                                                                                                                                                         | Vivino rating 3.8 from roughly 37-40 ratings; retailer tasting testimonials                          |
 | Sardino Blanco                  | No formal award found                                                                                                                                                                  | Martini-focused blog testimonial; Vivino winery page says not enough ratings                         |
 | Carmeleta Orange                | No formal award found                                                                                                                                                                  | PrivateCeller rating: 4.9/5 from 49 customer valuations; press and blog testimonials                 |
-| Carmeleta Blanco / Bianco       | Third place in white vermouth category at Concurso de Vermuts & Blues de Montserrat                                                                                                    | PrivateCeller/Bwine customer reviews; retailer tasting testimonials                                  |
+| Carmeleta Blanco / Bianco       | White vermouth prize at the 2023 Concurs de Vermuts Vila de Montserrat, exact ranking unconfirmed                                                                                      | PrivateCeller/Bwine customer reviews; retailer tasting testimonials                                  |
 | Tabira / Meoriga Esencia Tabira | CINVE 2019 Silver Medal                                                                                                                                                                | Vivino rating 4.4 and "top 2%" positioning; press testimonial                                        |
 
 ## Forzudo Rojo
@@ -33,12 +33,11 @@ rating platforms.
     - https://www.infobierzo.com/tendencias/un-vermouth-del-bierzo-forzudo-y-campeon-del-mundo-en-bruselas_578439_102.html
 
 - **IWSC 2018: Silver Outstanding / Plata Excelente.**
-  - Evidence: Forzudo's own article says Forzudo Rojo achieved the highest Spanish vermouth
-    distinction in IWSC 2018; IWSC's press coverage index also lists the Forzudo article with the
-    same claim.
-  - Sources:
-    - https://forzudo.es/vermouth-forzudo-rojo-plata-excelente-en-el-iwsc-2018/
-    - https://iwsc.net/coverage/index/23
+  - [IWSC's 2018 tasting booklet, page 6](https://iwsc.net/files/iwsc2018-spirits-tasting-booklet-final.pdf#page=6)
+    shows the Silver Outstanding medal beside entry 3, “Vermouth Forzudo 2015” by Forzudo SL,
+    in the red vermouth category. The award year is 2018.
+  - [Forzudo's announcement](https://forzudo.es/vermouth-forzudo-rojo-plata-excelente-en-el-iwsc-2018/)
+    identifies the product as Forzudo Rojo.
 
 - **Guia Penin 2019: 92 points, "excellent" category.**
   - Evidence: Infobierzo reports that Guia Penin 2019 awarded Forzudo Rojo 92 points and explains
@@ -195,12 +194,12 @@ rating platforms.
 
 ### Awards and Scores
 
-- **Concurso de Vermuts & Blues de Montserrat: third prize in white vermouth category.**
-  - Evidence: Levante-EMV reports that in the white vermouth category, second and third prize went
-    to Bianco by Vermuts Carmeleta and Como Pedro por su casa by Cooperativa San Pedro Apostol de
-    Godelleta. The wording is not perfectly explicit about which of the two received second vs third,
-    but it identifies Carmeleta Bianco as a prize winner in the category.
-  - Source: https://www.levante-emv.com/ribera/2023/06/30/mejor-vermut-valenciano-montserrat-el-de-sempre-feria-gastronomica-aperitivo-la-ribera-valencia-89329521.html
+- **2023 Concurs de Vermuts Vila de Montserrat, white vermouth prize.**
+  - [Montserrat's announcement](https://montserrat.es/la-segona-edicio-de-la-fira-del-vermut-blues-se-celebrara-en-estiu-amb-moltes-novetats/)
+    confirms the contest and the white vermouth category. It predates the results.
+  - [Levante-EMV's report](https://www.levante-emv.com/ribera/2023/06/30/mejor-vermut-valenciano-montserrat-el-de-sempre-feria-gastronomica-aperitivo-la-ribera-valencia-89329521.html)
+    names Carmeleta Bianco and Como Pedro por su Casa together for second and third place.
+    Leave the exact placing off the storefront until the organizer confirms it.
 
 ### Ratings and Testimonials
 
@@ -233,6 +232,9 @@ rating platforms.
 ### Awards and Scores
 
 - **CINVE 2019: Silver Medal in "Vinos Generosos y Licores".**
+  - [CINVE's 2019 gallery](https://www.cinvegroup.org/copia-de-cinve2019) includes the silver
+    diploma for “Vermut Tabira, 2018” by Meoriga Bodegas y Viñedos on page 118 of the silver
+    series. The diploma dates the competition to 2019.
   - Evidence: Meoriga reports Esencia Tabira received a 2019 CINVE Silver Medal in the fortified
     wines and liqueurs category, and states it was the only vermouth awarded in that category.
   - Source: https://www.meoriga.com/3-premios-cinve-2019-para-vermut-esencia-tabira-esencia-27-semidulce-y-esencia-33-rosado-prieto-picudo/

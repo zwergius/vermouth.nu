@@ -66,9 +66,15 @@ it('puts Sardino first in red and white, and Blandet Rød first in packages', ()
   expect(categories.red[0].handle).toBe('forzudo-rojo')
 })
 
-function renderShop(categories: ComponentProps<typeof Shop>['data']['categories']) {
+type ShopData = ComponentProps<typeof Shop>['data']
+
+function renderShop(
+  categories: ShopData['categories'],
+  reviewSummaries: ShopData['reviewSummaries'] = {},
+) {
   const data: Partial<ComponentProps<typeof Shop>['data']> = {
     categories,
+    reviewSummaries,
     locale: 'da-DK',
     region: { currency_code: 'dkk' } as HttpTypes.StoreRegion,
   }
@@ -76,6 +82,55 @@ function renderShop(categories: ComponentProps<typeof Shop>['data']['categories'
     props: { params: {}, data: data as ComponentProps<typeof Shop>['data'] },
   })
 }
+
+it('renders each size’s rating after all professional awards on the server', () => {
+  const { body } = renderShop(
+    {
+      red: [product('sardino-rojo', 1, 2), product('forzudo-rojo')],
+      white: [product('sardino-blanco')],
+      other: [product('carmeleta-orange')],
+      packs: [],
+    },
+    {
+      'sardino-rojo': { average_rating: 4.25, review_count: 4 },
+      'forzudo-rojo': { average_rating: 3, review_count: 1 },
+      'carmeleta-orange': { average_rating: 5, review_count: 1 },
+    },
+  )
+  expect(body.match(/href="[^"]+#product-reviews"/g)).toHaveLength(4)
+  for (const sku of ['sardino-rojo-0', 'sardino-rojo-1']) {
+    expect(body).toContain(`href="/shop/sardino-rojo?variant=${sku}#product-reviews"`)
+  }
+  expect(body.match(/4,3\/5 – 4 anmeldelser på Vermouth.nu/g)).toHaveLength(2)
+  expect(body).toContain('5/5 – 1 anmeldelse på Vermouth.nu')
+  expect(body).toContain('3/5 – 1 anmeldelse på Vermouth.nu')
+  const lastMedal = body.indexOf('alt="Bronze – LSC"')
+  const score = body.indexOf('alt="92 point – Guía Peñín"')
+  const reviewLink = body.indexOf(
+    'href="/shop/forzudo-rojo?variant=forzudo-rojo-0#product-reviews"',
+  )
+  expect(lastMedal).toBeGreaterThan(-1)
+  expect(score).toBeGreaterThan(lastMedal)
+  expect(reviewLink).toBeGreaterThan(score)
+})
+
+it.each([
+  { average: 4.25, count: 4, star: 4, label: '4,3/5' },
+  { average: 454 / 101, count: 101, star: 4, label: '4,5/5' },
+  { average: 4.5, count: 2, star: 5, label: '4,5/5' },
+  { average: 85 / 21, count: 21, star: 4, label: '4/5' },
+  { average: 5, count: 1, star: 5, label: '5/5' },
+])(
+  'rounds $average independently to star $star and hovercard $label',
+  ({ average, count, star, label }) => {
+    const { body } = renderShop(
+      { red: [], white: [product('sardino-blanco')], other: [], packs: [] },
+      { 'sardino-blanco': { average_rating: average, review_count: count } },
+    )
+    expect(body).toContain(`aria-hidden="true">${star}</strong>`)
+    expect(body).toContain(`>${label}</strong>`)
+  },
+)
 
 function renderProductOrder(products: HttpTypes.StoreProduct[]) {
   const { body } = renderShop({ red: products, white: [], other: [], packs: [] })

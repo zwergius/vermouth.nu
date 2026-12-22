@@ -229,6 +229,224 @@ test.describe('cancellation request flow', () => {
 })
 
 test.describe('product detail pages', () => {
+  test('shows all award sources, including combined medals and scores, once', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo')
+    const stack = page.getByRole('navigation', { name: 'Udmærkelser' })
+    const results = page.locator('#award-results')
+    await expect(stack.getByRole('link')).toHaveCount(4)
+    await expect(stack.getByText('92', { exact: true })).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    await expect(results.getByRole('group')).toHaveCount(4)
+    expect(
+      await stack
+        .locator('img')
+        .evaluateAll((icons) => icons.map((icon) => icon.getAttribute('src'))),
+    ).toEqual([
+      '/awards/spirits-selection-2017-grand-gold.png',
+      '/awards/iwsc-2018-silver-outstanding.svg',
+      '/awards/london-bronze-2022.svg',
+      '/awards/points.svg',
+    ])
+    await expect(results.locator('h3')).toHaveText([
+      'Grand Gold',
+      'Sølv',
+      'Bronze · 70 point',
+      /92 point.*Fremragende/,
+    ])
+    await expect(results.getByRole('group')).toContainText(['2017', '2018', '2022', '2018'])
+    await expect(results.getByText('Silver Outstanding')).toBeVisible()
+    const iwsc = stack.locator('img').nth(1)
+    const opacity = await iwsc.evaluate(async (image: HTMLImageElement) => {
+      await image.decode()
+      const context = document.createElement('canvas').getContext('2d')!
+      context.drawImage(image, 0, 0, 100, 100)
+      const alpha = (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3]
+      return { corner: alpha(15, 5), medal: alpha(50, 45), ribbon: alpha(50, 90) }
+    })
+    expect(opacity).toEqual({ corner: 0, medal: 255, ribbon: 255 })
+    await expect(results.getByRole('link', { name: /Spirits Selection/ })).toHaveAttribute(
+      'href',
+      'https://results.spiritsselection.com/en/results/2017/112492-vermouth-forzudo',
+    )
+    await expect(results.getByRole('link', { name: 'London Spirits Competition' })).toHaveAttribute(
+      'href',
+      'https://londonspiritscompetition.com/en/winner-brands/spirits/2022/forzudo-food-drinks-s-l--2620/vermouth-forzudo-rojo-4906.htm',
+    )
+    await stack.getByRole('link', { name: /92 point/ }).click()
+    await expect(results.getByRole('heading', { name: /92 point/ })).toBeInViewport()
+    await expect(results.locator('[aria-current=true]')).toHaveAccessibleName('Vis Guía Peñín')
+    const header = (await page.locator('header').boundingBox())!
+    expect(Math.round((await results.boundingBox())!.y)).toBeGreaterThanOrEqual(
+      header.y + header.height,
+    )
+    const score = results.getByRole('button', { name: 'Vis Guía Peñín' })
+    await expect(results.getByRole('button', { name: /^Vis / })).toHaveCount(4)
+    await expect(score.locator('img')).toHaveAttribute('src', '/awards/points-on-blue.svg')
+    await expect(results.locator('#award-result-3 img')).toHaveAttribute(
+      'src',
+      '/awards/points-on-blue.svg',
+    )
+    const gold = results.getByRole('button', { name: /Vis Spirits Selection/ })
+    await gold.click()
+    await expect(results.getByRole('heading', { name: /Grand Gold/ })).toBeInViewport()
+    await expect(gold).toHaveAttribute('aria-current', 'true')
+    await score.focus()
+    await score.press('Enter')
+    await expect(results.getByRole('heading', { name: /92 point/ })).toBeInViewport()
+    await expect(score).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('rotates visible awards and lets shoppers pause, select and resume', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo', { waitUntil: 'networkidle' })
+    const results = page.locator('#award-results')
+    const status = results.getByRole('status')
+    const progress = results.locator('[aria-current=true] .award-progress')
+    const pause = results.getByRole('button', { name: 'Sæt automatisk visning på pause' })
+    const play = results.getByRole('button', { name: 'Start automatisk visning' })
+    await expect(pause).toBeVisible()
+    await expect(progress).toHaveCSS('animation-duration', '5s')
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await expect(status).toHaveText(/^1 af 4/)
+
+    await results.scrollIntoViewIfNeeded()
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await expect(progress).toHaveCSS('animation-play-state', 'running')
+    await results.hover()
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+
+    // Sample the paused CSS animation halfway through its five-second timeline.
+    const fill = await progress.evaluate((bar) => {
+      bar.getAnimations()[0].currentTime = 2_500
+      return bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width
+    })
+    expect(fill).toBeCloseTo(0.5)
+    await expect(status).toHaveText(/^1 af 4/)
+    await page.mouse.move(8, 8)
+    await expect(progress).toHaveCSS('animation-play-state', 'running')
+    await expect(status).toHaveText(/^2 af 4/)
+
+    await pause.click()
+    await page.mouse.move(8, 8)
+    await expect(play).toBeVisible()
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await expect(status).toHaveText(/^2 af 4/)
+    await results.getByRole('button', { name: 'Vis Guía Peñín' }).click()
+    await expect(status).toHaveText(/^4 af 4/)
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await play.click()
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await expect(progress).toHaveCSS('animation-play-state', 'running')
+    await expect(status).toHaveText(/^1 af 4/, { timeout: 7_000 })
+
+    await page.mouse.move(8, 8)
+    await expect(status).toHaveAttribute('aria-live', 'off')
+    await results.getByRole('link').first().focus()
+    await expect(play).toBeVisible()
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await expect(status).toHaveText(/^1 af 4/)
+  })
+
+  test('keeps award navigation manual with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/shop/forzudo-rojo#award-result-3', { waitUntil: 'networkidle' })
+    const results = page.locator('#award-results')
+    await expect(results.getByRole('button', { name: /automatisk visning/ })).toHaveCount(0)
+    await expect(results.locator('.award-progress')).toHaveCSS('animation-name', 'none')
+    await expect(results.getByRole('status')).toHaveText(/^4 af 4/)
+    await results.getByRole('button', { name: /Vis Spirits Selection/ }).click()
+    await expect(results.getByRole('status')).toHaveText(/^1 af 4/)
+  })
+
+  test('the medal stack sticks below the header only within the bottle image', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo')
+    // The title marquee fills on mount. Before then, hydration can replace the panel mid-scroll.
+    await expect(page.locator('main .marquee-content').first()).toHaveText(/\S/)
+    const panel = page.locator('#award-bottle')
+    const stack = panel.getByRole('navigation', { name: 'Udmærkelser' })
+    await expect(stack).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await panel.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }))
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.evaluate(() => window.scrollBy({ top: 60, behavior: 'instant' }))
+      await expect(async () => {
+        const [badges, bottle, header] = await Promise.all([
+          stack.boundingBox(),
+          panel.boundingBox(),
+          page.locator('header').boundingBox(),
+        ])
+        if (!badges || !bottle || !header)
+          throw new Error(`Product layout incomplete at ${width}px`)
+        const headerBottom = header.y + header.height
+        expect(bottle.y).toBeLessThan(headerBottom)
+        expect(badges.y).toBeGreaterThanOrEqual(headerBottom)
+        expect(badges.y + badges.height).toBeLessThanOrEqual(bottle.y + bottle.height)
+        const middle = bottle.x + bottle.width / 2
+        if (width < 1280) expect(badges.x + badges.width).toBeLessThan(middle)
+        else expect(badges.x).toBeGreaterThan(middle)
+      }).toPass({ timeout: 3000 })
+      await panel.evaluate((node) =>
+        window.scrollBy({ top: node.getBoundingClientRect().bottom, behavior: 'instant' }),
+      )
+      await expect(stack).not.toBeInViewport()
+    }
+  })
+
+  test('links Tabira’s silver medal to Meoriga’s CINVE award announcement', async ({ page }) => {
+    await page.goto('/shop/tabira')
+    const issuer = page.getByRole('link', { name: 'CINVE', exact: true })
+    await expect(issuer).toHaveAttribute(
+      'href',
+      'https://www.meoriga.com/3-premios-cinve-2019-para-vermut-esencia-tabira-esencia-27-semidulce-y-esencia-33-rosado-prieto-picudo/',
+    )
+    await expect(issuer).not.toHaveAttribute('target')
+  })
+
+  test('keeps customer stars separate from professional awards', async ({ page }) => {
+    const results = page.locator('#award-results')
+    await page.goto('/shop/sardino-blanco')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sardino Blanco')
+    await expect(results).toHaveCount(0)
+    await page.goto('/shop/carmeleta-blanco')
+    await expect(results.getByRole('group')).toHaveCount(2)
+    await expect(results.getByRole('link').first()).toHaveAccessibleName(
+      'Vermuts & Blues de Montserrat',
+    )
+    await expect(results.locator('h3')).toHaveText(['Præmie', /91 point.*Fremragende/])
+    await expect(results.getByRole('group')).toContainText(['2023', '2020'])
+    await expect(results.getByRole('link', { name: 'Guía Peñín' })).toHaveAttribute(
+      'href',
+      'https://guiapenin.wine/guide/vermouth/carmeleta_bianco_b/es',
+    )
+  })
+
+  test('keeps the flavour sliders compact between the photos on tablets', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo')
+    const panel = page.getByRole('listitem').filter({ has: page.getByText('Tør', { exact: true }) })
+    await expect(panel.getByText('Krydret', { exact: true })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [768, 900, 1023, 1024, 1180]) {
+      await page.setViewportSize({ width, height: 1100 })
+      const gaps = await panel.evaluate((node) => {
+        const box = node.getBoundingClientRect()
+        const labels = Array.from(node.querySelectorAll('span'), (label) =>
+          label.getBoundingClientRect(),
+        )
+        return {
+          above: labels[0].top - box.top,
+          below: box.bottom - labels[labels.length - 1].bottom,
+          inside: labels.every((label) => label.left >= box.left && label.right <= box.right),
+        }
+      })
+      expect(gaps.inside, `all labels fit at ${width}px`).toBe(true)
+      expect(Math.max(gaps.above, gaps.below)).toBeLessThan(100)
+    }
+  })
+
   test('Nytårs Sættet keeps an empty square between photos only on desktop', async ({ page }) => {
     await page.goto('/shop/nytaars-saettet')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytårs Sættet')
@@ -255,6 +473,16 @@ test.describe('product detail pages', () => {
     await page.goto('/shop')
     await page.locator(`main a[href="${productPath}"]`).click()
     await expect(page).toHaveURL(productPath)
+    await expect(page.locator('#award-results').getByRole('button')).toHaveCount(0)
+    const medal = '/awards/world-vermouth-awards-2025-silver.webp'
+    await expect(page.locator('#award-bottle nav img')).toHaveAttribute('src', medal)
+    await expect(page.locator('#award-results img')).toHaveAttribute('src', medal)
+    await expect(
+      page.getByRole('link', { name: 'World Vermouth Awards', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025',
+    )
 
     for (const { altText } of vermouths['7-artemisiae'].extraImages) {
       await expect(page.getByRole('img', { name: altText })).toBeVisible()
@@ -317,6 +545,35 @@ test.describe('product detail pages', () => {
     }
   }
 
+  test('narrow format cards put the price below the complete format name', async ({ page }) => {
+    await page.goto('/shop/forzudo-rojo?variant=forzudo-rojo-100cl-bottle')
+    const cards = page.getByRole('group', { name: 'Vælg format' }).getByRole('listitem')
+    await expect(cards).toHaveCount(2)
+    await page.evaluate(() => document.fonts.ready)
+
+    for (const width of [390, 1024, 1110, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const layouts = await cards.evaluateAll((items) =>
+        items.map((item) => {
+          const label = item.querySelector('label')!
+          const [format, price] = label.querySelectorAll('p')
+          return {
+            fillsCard:
+              label.offsetHeight === item.clientHeight && label.offsetWidth === item.clientWidth,
+            singleLine: format.offsetHeight === parseFloat(getComputedStyle(format).lineHeight),
+            pricePosition: price.offsetTop === format.offsetTop ? 'beside' : 'below',
+          }
+        }),
+      )
+      const expected = {
+        fillsCard: true,
+        singleLine: true,
+        pricePosition: width === 390 || width === 1440 ? 'beside' : 'below',
+      }
+      expect(layouts, `format cards at ${width}px`).toEqual([expected, expected])
+    }
+  })
+
   test('normalizes the default SKU and switches all selected-variant context', async ({ page }) => {
     await page.route('**/store/products?handle=sardino-rojo**', async (route) => {
       await route.fulfill({
@@ -354,6 +611,8 @@ test.describe('product detail pages', () => {
     await expect(page.locator('input[name="variant_id"]')).toHaveValue('variant_test_sardino_rojo')
 
     const bibVariant = page.getByRole('radio', { name: /Bag-in-Box · 5 L/ })
+    // Measure the scroll position after web fonts have settled the product layout.
+    await page.evaluate(() => document.fonts.ready)
     await bibVariant.scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollBy(0, -100))
     const scrollPosition = await page.evaluate(() => window.scrollY)
@@ -473,11 +732,21 @@ test.describe('product detail pages', () => {
 
     await expect(page).toHaveURL(/\/shop\/sardino-rojo\?variant=sardino-rojo-75cl-bottle$/)
     await expect(page.locator('#product-review-list > li')).toHaveCount(2)
-    await expect(page.getByRole('link', { name: '4 anmeldelser' })).toHaveAttribute(
-      'href',
-      '#product-reviews',
-    )
+    const reviewsLink = page.getByRole('link', { name: '4 anmeldelser', exact: true })
+    const rating = reviewsLink.getByRole('img', { name: /4[.,]5 ud af 5 stjerner/ })
+    await expect(rating).toHaveText(/4[.,]5\/5/)
+    await expect(rating.locator('img[src="/awards/star.svg"]')).toHaveCount(5)
+    await expect(rating.locator('span')).toHaveCSS('mask-image', /90%/)
+    await expect(reviewsLink).toHaveAccessibleDescription(/4[.,]5 ud af 5 stjerner/)
+    await expect(reviewsLink).toHaveAttribute('href', '#product-reviews')
     await expect(page.getByRole('link', { name: 'Læs 4 anmeldelser' })).toHaveCount(0)
+    await reviewsLink.click()
+    await expect(page).toHaveURL(/#product-reviews$/)
+    const average = page.locator('#product-reviews [aria-label$="ud af 5 stjerner"]').first()
+    await expect(average).toHaveText(/4[.,]5\/5/)
+    await expect(average).toBeInViewport()
+    const header = (await page.locator('header').boundingBox())!
+    expect((await average.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
     await expect(page.getByRole('button', { name: 'VIS FLERE (2)' })).toBeVisible()
     expect(reviewRequests[0]).toEqual({ limit: '2', offset: '0' })
 
@@ -486,8 +755,24 @@ test.describe('product detail pages', () => {
     await expect(page).toHaveURL(
       /\/shop\/sardino-rojo\?variant=sardino-rojo-75cl-bottle&reviews_limit=4&reviews_offset=0$/,
     )
-    await expect(page.locator('#product-review-list > li')).toHaveCount(4)
+    const reviews = page.locator('#product-review-list > li')
+    await expect(reviews).toHaveCount(4)
     await expect(page.getByRole('button', { name: /VIS FLERE/ })).toBeHidden()
     expect(reviewRequests[1]).toEqual({ limit: '4', offset: '0' })
+
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.evaluate(() => document.fonts.ready)
+    const section = page.locator('#product-reviews')
+    expect(await section.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+    for (const [index, review] of productReviews.entries()) {
+      const stars = reviews
+        .nth(index)
+        .getByRole('img', { name: `${review.rating} ud af 5 stjerner` })
+      await expect(stars.locator('img[src="/awards/star.svg"]')).toHaveCount(5)
+      await expect(stars.locator('span')).toHaveCSS(
+        'mask-image',
+        new RegExp(`${review.rating * 20}%`),
+      )
+    }
   })
 })
