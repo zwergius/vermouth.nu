@@ -65,9 +65,21 @@ it.each([
   },
 )
 
+it('keeps the catalog and published ratings when a linked review is null', async () => {
+  const product = { id: 'sardino-combo', categories: [{ handle: 'packs' }] }
+  const result = await loadCatalog([
+    { ...product, reviews: [{ rating: 4, status: 'published' }, null] },
+  ])
+
+  expect(result?.categories.packs).toEqual([product])
+  expect(result?.reviewSummaries[product.id]).toEqual({ average_rating: 4, review_count: 1 })
+})
+
 it('omits summaries for products without published reviews', async () => {
   const result = await loadCatalog([
     { id: 'missing' },
+    { id: 'null-collection', reviews: null },
+    { id: 'null-entry', reviews: [null] },
     { id: 'empty', reviews: [] },
     { id: 'unpublished', reviews: [{ rating: 5, status: 'pending' }] },
   ])

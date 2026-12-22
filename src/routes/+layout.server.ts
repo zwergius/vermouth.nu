@@ -6,7 +6,7 @@ import type { HttpTypes } from '@medusajs/types'
 
 type CategoryHandle = 'red' | 'white' | 'other' | 'packs'
 type ProductRating = { rating: number; status: string }
-type CatalogProduct = HttpTypes.StoreProduct & { reviews?: ProductRating[] }
+type CatalogProduct = HttpTypes.StoreProduct & { reviews?: (ProductRating | null)[] | null }
 
 const cookieCartKey = 'cart_id'
 
@@ -14,18 +14,19 @@ function isCategoryHandle(handle: string): handle is CategoryHandle {
   return handle === 'red' || handle === 'white' || handle === 'other' || handle === 'packs'
 }
 
-function summarizeReviews(reviews: ProductRating[] = []): ReviewSummary | undefined {
-  const published = reviews.filter(
-    ({ status, rating }) =>
-      status === 'published' && Number.isFinite(rating) && rating >= 1 && rating <= 5,
-  )
-  if (!published.length) return undefined
-
-  const total = published.reduce((sum, { rating }) => sum + rating, 0)
-  return {
-    average_rating: total / published.length,
-    review_count: published.length,
+function summarizeReviews(reviews: CatalogProduct['reviews']): ReviewSummary | undefined {
+  let total = 0
+  let count = 0
+  for (const review of reviews ?? []) {
+    // Medusa can return a null entry for a linked review.
+    if (review?.status !== 'published') continue
+    const { rating } = review
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) continue
+    total += rating
+    count++
   }
+  if (!count) return undefined
+  return { average_rating: total / count, review_count: count }
 }
 
 export const load: LayoutServerLoad = async ({ cookies, depends, locals }) => {
