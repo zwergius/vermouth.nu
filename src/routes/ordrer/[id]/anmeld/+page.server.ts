@@ -51,19 +51,6 @@ const REVIEW_FIELDS = [
   'items.variant.inventory_items.inventory.variants.inventory_items.inventory_item_id',
 ].join(',')
 
-async function getOrder(orderId: string) {
-  try {
-    const { order } = await sdk.store.order.retrieve(orderId, { fields: REVIEW_FIELDS })
-    return order
-  } catch (cause) {
-    if (cause instanceof FetchError && cause.status === 404) {
-      error(404, 'Ordren blev ikke fundet.')
-    }
-    console.error('Review order retrieval failed')
-    error(503, 'Ordren kunne ikke hentes. Prøv igen senere.')
-  }
-}
-
 function getPackageMember(link: InventoryLink, packageId: string) {
   // Stock is shared with other packages. Reviews target a product, not a variant.
   let member: Product | undefined
@@ -76,10 +63,19 @@ function getPackageMember(link: InventoryLink, packageId: string) {
   return member
 }
 
-async function getReviewableItems(orderId: string) {
-  const order = await getOrder(orderId)
+async function getOrder(orderId: string) {
+  const { order } = await sdk.store.order
+    .retrieve(orderId, { fields: REVIEW_FIELDS })
+    .catch((cause: unknown) => {
+      if (cause instanceof FetchError && cause.status === 404) {
+        error(404, 'Ordren blev ikke fundet.')
+      }
+      console.error('Review order retrieval failed')
+      error(503, 'Ordren kunne ikke hentes. Prøv igen senere.')
+    })
+
   const products = new Map<string, ReviewableItem>()
-  const incompleteLines = new Set<string>()
+  let hasUnavailableProducts = false
 
   function addProduct(
     line: HttpTypes.StoreOrderLineItem,
@@ -106,7 +102,7 @@ async function getReviewableItems(orderId: string) {
     const variant: OrderedVariant | undefined = line.variant
     const inventoryItems = variant?.inventory_items
     if (!inventoryItems?.length || !line.product_id) {
-      incompleteLines.add(line.id)
+      hasUnavailableProducts = true
       continue
     }
     if (inventoryItems.length === 1) {
@@ -121,18 +117,15 @@ async function getReviewableItems(orderId: string) {
     for (const link of inventoryItems) {
       const member = getPackageMember(link, line.product_id)
       if (member) addProduct(line, member)
-      else incompleteLines.add(line.id)
+      else hasUnavailableProducts = true
     }
   }
-  return { order, products, incompleteLines }
+  return { order, products, hasUnavailableProducts }
 }
 
 export const load = (async ({ params }) => {
-  const { products, incompleteLines } = await getReviewableItems(params.id)
-  return {
-    reviewableItems: [...products.values()],
-    hasUnavailableProducts: incompleteLines.size > 0,
-  }
+  const { products, hasUnavailableProducts } = await getOrder(params.id)
+  return { reviewableItems: [...products.values()], hasUnavailableProducts }
 }) satisfies PageServerLoad
 
 function isValidEmail(email: string) {
@@ -197,18 +190,15 @@ function getReviewPayload(formData: FormData, order: HttpTypes.StoreOrder, item:
 
 export const actions = {
   submitReview: async ({ fetch, params, request }) => {
-    const { order, products, incompleteLines } = await getReviewableItems(params.id)
+    const { order, products } = await getOrder(params.id)
     const formData = await request.formData()
     const productId = getString(formData.get('product_id'))
     const lineItemId = getString(formData.get('line_item_id'))
     const item = products.get(productId)
 
     if (!item?.lineItemIds.includes(lineItemId)) {
-      if (incompleteLines.has(lineItemId)) {
-        return fail(503, { message: 'Produkterne kunne ikke hentes. Prøv igen.', productId })
-      }
       return fail(403, {
-        message: 'Produktet hører ikke til denne ordre.',
+        message: 'Vi kunne ikke bekræfte produktet på denne ordre. Prøv igen senere.',
         productId,
       })
     }

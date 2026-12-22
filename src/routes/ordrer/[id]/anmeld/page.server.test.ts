@@ -72,7 +72,7 @@ it('never targets the package product through another variant of that product', 
   const link = { ...whiteStock, inventory: { variants: [kit, single] } }
   const variant = { inventory_items: [combo.variant.inventory_items[0], link] }
   retrieve.mockResolvedValue({ order: { ...order, items: [{ ...combo, variant }] } })
-  expect(await submit('pack', 'pack-line')).toMatchObject({ status: 503 })
+  expect(await submit('pack', 'pack-line')).toMatchObject({ status: 403 })
   expect(fetcher).not.toHaveBeenCalled()
 })
 
@@ -81,14 +81,14 @@ it('does not guess between two individual products using the same stock', async 
   const link = { ...whiteStock, inventory: { variants: [whiteVariant, other] } }
   const variant = { inventory_items: [combo.variant.inventory_items[0], link] }
   retrieve.mockResolvedValue({ order: { ...order, items: [{ ...combo, variant }] } })
-  expect(await submit('white', 'pack-line')).toMatchObject({ status: 503 })
+  expect(await submit('white', 'pack-line')).toMatchObject({ status: 403 })
   expect(fetcher).not.toHaveBeenCalled()
 })
 
-it('rejects a line with no associated product even if it has inventory', async () => {
-  const items = [{ ...direct, product_id: null }, combo]
+it('rejects a variant without stock links but accepts the same product from a package', async () => {
+  const items = [{ ...direct, variant: { inventory_items: [] } }, combo]
   retrieve.mockResolvedValue({ order: { ...order, items } })
-  expect(await submit('red', 'red-line')).toMatchObject({ status: 503 })
+  expect(await submit('red', 'red-line')).toMatchObject({ status: 403 })
   expect(fetcher).not.toHaveBeenCalled()
   expect(await submit('red', 'pack-line')).toMatchObject({ success: true })
 })

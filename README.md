@@ -74,9 +74,10 @@ rechecks the exact product and source line, then sends all verified lines for th
 product to moderation. Inventory links are current, not a purchase-time snapshot.
 Preserve the original variant when changing package contents.
 
-The review lookup returns 404 for a confirmed missing order and 503 for a service
-outage. The parent order layout makes its own request and can fail before the
-review page loads.
+If the order loads but the product and source line cannot be verified together,
+the action returns 403 without writing a review. The review lookup returns 404 for
+a missing order and 503 for a service outage. The parent order layout makes its
+own request and can fail before the review page loads.
 
 Run `pnpm test:unit --run 'src/routes/ordrer/[id]/anmeld'` for fixture coverage and
 `pnpm test:integration tests/order-review.spec.ts` with a configured storefront and a
