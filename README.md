@@ -59,22 +59,35 @@ Never prefix them with `PUBLIC_` or commit their values. The experience ID is co
 ## Order reviews
 
 The existing `/ordrer/[id]/anmeld` link shows one form per distinct purchased product.
-Customers can submit a subset and return through the same link. The browser remembers
-successful submissions locally, not drafts or customer details. This is a display hint,
-not a cross-device record or a substitute for server validation.
+Submitting one review shows a confirmation and leaves other drafts and ratings intact.
+Customers can reopen the same email link to review another product. A fresh visit
+shows all eligible forms again; the page does not store progress or drafts in the browser.
 
 The review page and `submitReview` read the ordered variant’s inventory from Medusa.
-For each package stock item, exactly one distinct non-package product must have a
-variant using only that item. Other kits can share the stock. Missing or ambiguous
-matches show a retry notice and never authorize a review. Verified products stay
-available. A separate purchase takes precedence as the form source. The action
-rechecks that exact product/line pair and retains all verified lines for moderation.
+Multiple inventory items identify a package. Each item must match exactly one
+non-package product whose variant uses only that item. Other packages can share
+the stock. A missing or ambiguous match shows a retry notice and never authorizes
+a review. Verified products stay available. A separate purchase takes precedence
+as the form source. The action rechecks that exact product/line pair and retains
+all verified lines for moderation.
 
-These are current inventory links, not a purchase-time snapshot. Keep the original
-variant intact when changing a package’s contents. Classify packages under `packs`;
-keep `PACKAGE_HANDLES` in the review route as a guard for removed variants, not a
-list of their members. Verify the expected products in the route fixtures when the
-catalog changes.
+If the expanded request fails, the reduced lookup still requests inventory IDs
+without the reverse relations. A direct purchase needs a single inventory link or
+a known individual storefront handle. Without either, even a retired standalone
+product can look like a package with a missing variant. We omit that line, show a
+retry notice and reject submissions against it without writing a review. Other
+verified lines still work, even for the same product. Retrying cannot restore lost
+historical data.
+
+These are current links, not a purchase-time snapshot. Preserve the original variant
+when changing package contents. Classify packages under `packs` and keep the route’s
+`PACKAGE_HANDLES` exclusion list current when adding storefront products. Both guard
+against treating a package with incomplete data as an individual product. Neither
+category nor handle determines package contents.
+
+The review lookup returns 404 for a confirmed missing order and 503 for a service
+outage. The parent order layout makes its own request and can fail before the
+review page loads.
 
 Run `pnpm test:unit --run 'src/routes/ordrer/[id]/anmeld'` for fixture coverage and
 `pnpm test:integration tests/order-review.spec.ts` with a configured storefront and a

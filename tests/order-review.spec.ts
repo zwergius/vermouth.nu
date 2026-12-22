@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 declare const process: {
   env: Record<string, string | undefined>
@@ -6,6 +6,18 @@ declare const process: {
 
 const orderId = process.env.PLAYWRIGHT_ORDER_REVIEW_ORDER_ID ?? 'order_01KRQRKPPW39N3939K59R9K2MM'
 const expectedProductTitle = process.env.PLAYWRIGHT_ORDER_REVIEW_PRODUCT_TITLE ?? 'Sardino Rojo'
+
+function reviewForm(page: Page, index: number) {
+  const article = page.getByRole('article').nth(index)
+  return {
+    alert: article.getByRole('alert'),
+    content: article.getByLabel('Din anmeldelse'),
+    rating: (stars: number) => article.getByRole('radio', { name: `${stars} ud af 5 stjerner` }),
+    rate: (stars: number) => article.getByText(`${stars}★`).click(),
+    status: article.getByRole('status'),
+    submit: article.getByRole('button', { name: 'SEND ANMELDELSE' }),
+  }
+}
 
 test.describe('order product review page', () => {
   test('customer can open the Danish order summary URL', async ({ page }) => {
@@ -60,34 +72,38 @@ test.describe('order product review page', () => {
           type: 'success',
           status: 200,
           // SvelteKit's enhanced forms expect devalue-encoded action data.
-          data: JSON.stringify([{ productId: 1, success: 2 }, productId, true]),
+          data: JSON.stringify([
+            { productId: 1, success: 2, message: 3 },
+            productId,
+            true,
+            'Tak for din anmeldelse.',
+          ]),
         },
       })
     })
 
     // Wait for the order layout to hydrate before exercising the enhanced form.
     await page.goto(url, { waitUntil: 'networkidle' })
-    const first = page.getByRole('article').first()
-    const second = page.getByRole('article').nth(1)
-    const remaining = second.getByRole('button', { name: 'SEND ANMELDELSE' })
-    await remaining.click()
-    await expect(second.getByRole('alert')).toHaveText('Vælg venligst en vurdering.')
-    await expect(second.getByRole('radio').first()).toHaveAccessibleDescription(
-      'Vælg venligst en vurdering.',
-    )
-    await expect(first.getByRole('alert')).toHaveCount(0)
-    await second.getByLabel('Din anmeldelse').fill('Min kladde')
-    await second.getByText('3★').click()
-    await expect(second.getByRole('alert')).toHaveCount(0)
-    await first.getByText('5★').click()
-    await first.getByRole('button', { name: 'SEND ANMELDELSE' }).click()
-    await expect(first.getByRole('status')).toContainText('Tak for din anmeldelse')
-    await expect(remaining).toBeEnabled()
-    await expect(second.getByLabel('Din anmeldelse')).toHaveValue('Min kladde')
-    await expect(second.getByRole('radio', { name: '3 ud af 5 stjerner' })).toBeChecked()
+    const first = reviewForm(page, 0)
+    const second = reviewForm(page, 1)
+    await second.submit.click()
+    await expect(second.alert).toHaveText('Vælg venligst en vurdering.')
+    await expect(second.rating(1)).toHaveAccessibleDescription('Vælg venligst en vurdering.')
+    await expect(first.alert).toHaveCount(0)
+    await second.content.fill('Min kladde')
+    await second.rate(3)
+    await expect(second.alert).toHaveCount(0)
+    await first.rate(5)
+    await first.submit.click()
+    await expect(first.status).toContainText('Tak for din anmeldelse')
+    await expect(second.submit).toBeEnabled()
+    await expect(second.content).toHaveValue('Min kladde')
+    await expect(second.rating(3)).toBeChecked()
 
-    await page.goto(url, { waitUntil: 'domcontentloaded' })
-    await expect(first.getByRole('status')).toBeVisible()
-    await expect(remaining).toBeEnabled()
+    await page.goto(url, { waitUntil: 'networkidle' })
+    await expect(second.submit).toBeEnabled()
+    await expect(first.submit).toBeEnabled()
+    await expect(first.status).toHaveCount(0)
+    await expect(second.content).toHaveValue('')
   })
 })

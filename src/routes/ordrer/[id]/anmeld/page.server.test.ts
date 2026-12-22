@@ -1,3 +1,4 @@
+import { FetchError } from '@medusajs/js-sdk'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { actions } from './+page.server'
 
@@ -43,9 +44,9 @@ function submit(productId: string, lineId: string) {
   } as unknown as Parameters<typeof actions.submitReview>[0])
 }
 
-it('uses the ordered variant inventory rather than the package handle to authorize a bottle', async () => {
+it('uses the ordered variant inventory rather than the package handle to authorize a product', async () => {
   const product = { id: 'tabira', handle: 'tabira', title: 'Tabira' }
-  const stock = { inventory_item_id: 'bottle' }
+  const stock = { inventory_item_id: 'tabira-stock' }
   const variant = { product, inventory_items: [stock] }
   const item = {
     ...combo,
@@ -91,8 +92,15 @@ it.each([
   ['ambiguous ownership', [whiteVariant, { ...whiteVariant, product: { ...white, id: 'other' } }]],
   ['wrong inventory item', [{ product: white, inventory_items: [redStock] }]],
   ['missing reverse links', [{ product: white }]],
+  ['an incomplete alternative last', [whiteVariant, { product: red }]],
+  ['an incomplete alternative first', [{ product: red }, whiteVariant]],
+  ['an unidentified variant first', [{ inventory_items: [whiteStock] }, whiteVariant]],
+  ['an unidentified variant last', [whiteVariant, { inventory_items: [whiteStock] }]],
   ['missing stock record', [{ product: white, inventory_items: [null] }]],
   ['only kits', [kit]],
+  ['another package', [{ product: { ...pack, id: 'other' }, inventory_items: [whiteStock] }]],
+  ['missing product handle', [{ ...whiteVariant, product: { ...white, handle: '' } }]],
+  ['missing product title', [{ ...whiteVariant, product: { ...white, title: '' } }]],
 ] as const)('rejects a package match with %s without posting', async (_, variants) => {
   const link = { ...whiteStock, inventory: { variants } }
   const item = { ...combo, variant: { inventory_items: [combo.variant.inventory_items[0], link] } }
@@ -105,6 +113,26 @@ it('accepts standalone products without a catalog lookup', async () => {
   retrieve.mockResolvedValue({ order: { ...order, items: [direct] } })
   expect(await submit('red', 'red-line')).toMatchObject({ success: true })
   expect(list).not.toHaveBeenCalled()
+})
+
+it('reports a retryable order service failure without exposing the SDK error', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    retrieve.mockRejectedValue(new Error(order.email))
+    await expect(submit('red', 'red-line')).rejects.toMatchObject({ status: 503 })
+    expect(log).toHaveBeenCalledWith('Review order retrieval failed')
+    expect(JSON.stringify(log.mock.calls)).not.toContain(order.email)
+    expect(fetcher).not.toHaveBeenCalled()
+  } finally {
+    log.mockRestore()
+  }
+})
+
+it('does not retry a confirmed missing order with fewer fields', async () => {
+  retrieve.mockRejectedValueOnce(new FetchError('Missing order', 'Not Found', 404))
+  await expect(submit('red', 'red-line')).rejects.toMatchObject({ status: 404 })
+  expect(retrieve).toHaveBeenCalledTimes(1)
+  expect(fetcher).not.toHaveBeenCalled()
 })
 
 function simulateInventoryOutage() {
