@@ -1,9 +1,10 @@
 import { FetchError } from '@medusajs/js-sdk'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { actions } from './+page.server'
+import { actions, load } from './+page.server'
+import type { PageServerLoadEvent } from './$types'
 
-const { retrieve, list } = vi.hoisted(() => ({ retrieve: vi.fn(), list: vi.fn() }))
-vi.mock('$lib/medusa', () => ({ sdk: { store: { order: { retrieve }, product: { list } } } }))
+const { retrieve } = vi.hoisted(() => ({ retrieve: vi.fn() }))
+vi.mock('$lib/medusa', () => ({ sdk: { store: { order: { retrieve } } } }))
 
 const fetcher = vi.fn<typeof fetch>()
 const red = { id: 'red', handle: 'forzudo-rojo', title: 'Forzudo Rojo' }
@@ -16,8 +17,8 @@ const redVariant = { product: red, inventory_items: [redStock] }
 const whiteVariant = { product: white, inventory_items: [whiteStock] }
 const combo = {
   id: 'pack-line',
-  product_id: 'pack',
-  product_handle: 'forzudo-combo',
+  product_id: pack.id,
+  product_handle: pack.handle,
   quantity: 2,
   variant: {
     inventory_items: [
@@ -26,12 +27,16 @@ const combo = {
     ],
   },
 }
-const direct = { id: 'red-line', product_id: 'red', product_handle: 'forzudo-rojo', quantity: 3 }
+const direct = {
+  id: 'red-line',
+  product_id: red.id,
+  product_handle: red.handle,
+  variant: redVariant,
+}
 const order = { id: 'order', display_id: 123, email: 'buyer@example.com', items: [combo, direct] }
 
 beforeEach(() => {
   retrieve.mockReset().mockResolvedValue({ order })
-  list.mockReset()
   fetcher.mockReset().mockResolvedValue(Response.json({}))
 })
 
@@ -43,24 +48,6 @@ function submit(productId: string, lineId: string) {
     fetch: fetcher,
   } as unknown as Parameters<typeof actions.submitReview>[0])
 }
-
-it('uses the ordered variant inventory rather than the package handle to authorize a product', async () => {
-  const product = { id: 'tabira', handle: 'tabira', title: 'Tabira' }
-  const stock = { inventory_item_id: 'tabira-stock' }
-  const variant = { product, inventory_items: [stock] }
-  const item = {
-    ...combo,
-    variant: {
-      inventory_items: [
-        { ...stock, inventory: { variants: [variant] } },
-        { inventory_item_id: 'other' },
-      ],
-    },
-  }
-  retrieve.mockResolvedValue({ order: { ...order, items: [item] } })
-  expect(await submit('tabira', 'pack-line')).toMatchObject({ success: true })
-  expect(fetcher.mock.calls[0][0]).toBe('/api/products/tabira/reviews')
-})
 
 it('sends a packaged product for moderation with its order and all matching source lines', async () => {
   expect(await submit('red', 'pack-line')).toMatchObject({ success: true, productId: 'red' })
@@ -80,46 +67,43 @@ it('sends a packaged product for moderation with its order and all matching sour
   })
 })
 
-it('accepts a package-only product with just its source line', async () => {
-  retrieve.mockResolvedValue({ order: { ...order, items: [combo] } })
-  expect(await submit('white', 'pack-line')).toMatchObject({ success: true })
-  const [url, options] = fetcher.mock.calls[0]
-  expect(url).toBe('/api/products/white/reviews')
-  expect(JSON.parse(String(options?.body)).metadata.line_item_ids).toEqual(['pack-line'])
+it('never targets the package product through another variant of that product', async () => {
+  const single = { product: pack, inventory_items: [whiteStock] }
+  const link = { ...whiteStock, inventory: { variants: [kit, single] } }
+  const variant = { inventory_items: [combo.variant.inventory_items[0], link] }
+  retrieve.mockResolvedValue({ order: { ...order, items: [{ ...combo, variant }] } })
+  expect(await submit('pack', 'pack-line')).toMatchObject({ status: 503 })
+  expect(fetcher).not.toHaveBeenCalled()
 })
 
-it.each([
-  ['ambiguous ownership', [whiteVariant, { ...whiteVariant, product: { ...white, id: 'other' } }]],
-  ['wrong inventory item', [{ product: white, inventory_items: [redStock] }]],
-  ['missing reverse links', [{ product: white }]],
-  ['an incomplete alternative last', [whiteVariant, { product: red }]],
-  ['an incomplete alternative first', [{ product: red }, whiteVariant]],
-  ['an unidentified variant first', [{ inventory_items: [whiteStock] }, whiteVariant]],
-  ['an unidentified variant last', [whiteVariant, { inventory_items: [whiteStock] }]],
-  ['missing stock record', [{ product: white, inventory_items: [null] }]],
-  ['only kits', [kit]],
-  ['another package', [{ product: { ...pack, id: 'other' }, inventory_items: [whiteStock] }]],
-  ['missing product handle', [{ ...whiteVariant, product: { ...white, handle: '' } }]],
-  ['missing product title', [{ ...whiteVariant, product: { ...white, title: '' } }]],
-] as const)('rejects a package match with %s without posting', async (_, variants) => {
-  const link = { ...whiteStock, inventory: { variants } }
-  const item = { ...combo, variant: { inventory_items: [combo.variant.inventory_items[0], link] } }
-  retrieve.mockResolvedValue({ order: { ...order, items: [item] } })
+it('does not guess between two individual products using the same stock', async () => {
+  const other = { ...whiteVariant, product: { ...white, id: 'other', handle: 'other' } }
+  const link = { ...whiteStock, inventory: { variants: [whiteVariant, other] } }
+  const variant = { inventory_items: [combo.variant.inventory_items[0], link] }
+  retrieve.mockResolvedValue({ order: { ...order, items: [{ ...combo, variant }] } })
   expect(await submit('white', 'pack-line')).toMatchObject({ status: 503 })
   expect(fetcher).not.toHaveBeenCalled()
 })
 
-it('accepts standalone products without a catalog lookup', async () => {
-  retrieve.mockResolvedValue({ order: { ...order, items: [direct] } })
-  expect(await submit('red', 'red-line')).toMatchObject({ success: true })
-  expect(list).not.toHaveBeenCalled()
+it('rejects a line with no associated product even if it has inventory', async () => {
+  const items = [{ ...direct, product_id: null }, combo]
+  retrieve.mockResolvedValue({ order: { ...order, items } })
+  expect(await submit('red', 'red-line')).toMatchObject({ status: 503 })
+  expect(fetcher).not.toHaveBeenCalled()
+  expect(await submit('red', 'pack-line')).toMatchObject({ success: true })
 })
 
 it('reports a retryable order service failure without exposing the SDK error', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
   try {
     retrieve.mockRejectedValue(new Error(order.email))
+    await expect(load({ params: { id: order.id } } as PageServerLoadEvent)).rejects.toMatchObject({
+      status: 503,
+    })
+    expect(retrieve).toHaveBeenCalledTimes(1)
+    retrieve.mockClear()
     await expect(submit('red', 'red-line')).rejects.toMatchObject({ status: 503 })
+    expect(retrieve).toHaveBeenCalledTimes(1)
     expect(log).toHaveBeenCalledWith('Review order retrieval failed')
     expect(JSON.stringify(log.mock.calls)).not.toContain(order.email)
     expect(fetcher).not.toHaveBeenCalled()
@@ -128,34 +112,11 @@ it('reports a retryable order service failure without exposing the SDK error', a
   }
 })
 
-it('does not retry a confirmed missing order with fewer fields', async () => {
+it('reports a confirmed missing order without retrying', async () => {
   retrieve.mockRejectedValueOnce(new FetchError('Missing order', 'Not Found', 404))
   await expect(submit('red', 'red-line')).rejects.toMatchObject({ status: 404 })
   expect(retrieve).toHaveBeenCalledTimes(1)
   expect(fetcher).not.toHaveBeenCalled()
-})
-
-function simulateInventoryOutage() {
-  retrieve
-    .mockRejectedValueOnce(new Error('Inventory unavailable'))
-    .mockResolvedValue({ order: { ...order, items: [{ ...combo, variant: null }, direct] } })
-}
-
-it.each(['white', 'red', 'pack'])(
-  'rejects an unverified package line for %s during an inventory outage',
-  async (id) => {
-    simulateInventoryOutage()
-    expect(await submit(id, 'pack-line')).toMatchObject({ status: 503 })
-    expect(fetcher).not.toHaveBeenCalled()
-  },
-)
-
-it('keeps a standalone line reviewable in a mixed order during an inventory outage', async () => {
-  simulateInventoryOutage()
-  expect(await submit('red', 'red-line')).toMatchObject({ success: true })
-  const [url, options] = fetcher.mock.calls[0]
-  expect(url).toBe('/api/products/red/reviews')
-  expect(JSON.parse(String(options?.body)).metadata.line_item_ids).toEqual(['red-line'])
 })
 
 it.each([

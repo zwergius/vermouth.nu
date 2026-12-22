@@ -14,14 +14,14 @@ type ReviewableItem = {
   lineItemIds: string[]
 }
 
-type Product = Pick<HttpTypes.StoreProduct, 'id' | 'handle' | 'title' | 'categories'>
+type Product = Pick<HttpTypes.StoreProduct, 'id' | 'handle' | 'title'>
 
 // StoreProductVariant omits this optional Store API projection.
 type OrderedVariant = HttpTypes.StoreProductVariant & { inventory_items?: InventoryLink[] }
 type InventoryLink = {
   inventory_item_id: string
   inventory?: {
-    variants?: { product?: Product; inventory_items?: { inventory_item_id: string }[] }[]
+    variants?: { product?: Product | null; inventory_items?: { inventory_item_id: string }[] }[]
   }
 }
 
@@ -42,87 +42,53 @@ function getString(value: FormDataEntryValue | null) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-// Even if the variant disappears, a known package must never become a direct purchase.
-const PACKAGE_HANDLES = new Set([
-  'forzudo-combo',
-  'sardino-combo',
-  'carmeleta-combo',
-  'mix-red',
-  'mix-white',
-  'mix-trio',
-  'nytaars-saettet',
-])
-const ORDER_FIELDS = [
-  'id,display_id,email,items.id,items.product_id,items.product_handle,items.product_title,items.title',
-  'items.variant.product.categories.handle',
-  'items.variant.inventory_items.inventory_item_id',
-].join(',')
 const REVIEW_FIELDS = [
-  ORDER_FIELDS,
+  'id,display_id,email,items.id,items.product_id,items.product_handle,items.product_title,items.title',
+  'items.variant.inventory_items.inventory_item_id',
   'items.variant.inventory_items.inventory.variants.product.id',
   'items.variant.inventory_items.inventory.variants.product.handle',
   'items.variant.inventory_items.inventory.variants.product.title',
-  'items.variant.inventory_items.inventory.variants.product.categories.handle',
   'items.variant.inventory_items.inventory.variants.inventory_items.inventory_item_id',
 ].join(',')
 
 async function getOrder(orderId: string) {
-  // A reduced projection can still verify direct purchases, never package members.
-  for (const fields of [REVIEW_FIELDS, ORDER_FIELDS]) {
-    try {
-      const { order } = await sdk.store.order.retrieve(orderId, { fields })
-      return order
-    } catch (cause) {
-      if (cause instanceof FetchError && cause.status === 404) {
-        error(404, 'Ordren blev ikke fundet.')
-      }
+  try {
+    const { order } = await sdk.store.order.retrieve(orderId, { fields: REVIEW_FIELDS })
+    return order
+  } catch (cause) {
+    if (cause instanceof FetchError && cause.status === 404) {
+      error(404, 'Ordren blev ikke fundet.')
     }
+    console.error('Review order retrieval failed')
+    error(503, 'Ordren kunne ikke hentes. Prøv igen senere.')
   }
-  console.error('Review order retrieval failed')
-  error(503, 'Ordren kunne ikke hentes. Prøv igen senere.')
-}
-
-function hasPackageMarker(handle: string | null, categories: Product['categories']) {
-  return (
-    categories?.some((category) => category.handle === 'packs') || PACKAGE_HANDLES.has(handle ?? '')
-  )
 }
 
 function getPackageMember(link: InventoryLink, packageId: string) {
-  if (!link?.inventory_item_id) return
-  let ownerId: string | undefined
+  // Stock is shared with other packages. Reviews target a product, not a variant.
   let member: Product | undefined
   for (const variant of link.inventory?.variants ?? []) {
-    // Other packages share this stock, even when their product details are incomplete.
-    if ((variant?.inventory_items?.length ?? 0) > 1) continue
-    const { product } = variant ?? {}
-    if (!product) return
-    const { id, handle, title, categories } = product
-    if (id === packageId || hasPackageMarker(handle, categories)) continue
-
-    // An incomplete variant can identify a competing owner, but cannot prove membership.
-    if (!id || (ownerId && ownerId !== id)) return
-    ownerId = id
-    if (!handle || !title) continue
-    if (variant.inventory_items?.[0]?.inventory_item_id === link.inventory_item_id) member = product
+    const { product } = variant
+    if (variant.inventory_items?.length !== 1 || !product || product.id === packageId) continue
+    if (member && member.id !== product.id) return
+    member = product
   }
   return member
 }
 
-function getReviewableItems(items: HttpTypes.StoreOrderLineItem[]) {
+async function getReviewableItems(orderId: string) {
+  const order = await getOrder(orderId)
   const products = new Map<string, ReviewableItem>()
   const incompleteLines = new Set<string>()
 
   function addProduct(
     line: HttpTypes.StoreOrderLineItem,
-    id: string,
-    handle: string | null,
-    title: string,
+    { id, handle, title }: { id: string; handle: string | null; title: string },
   ) {
     const existing = products.get(id)
     if (existing) {
       if (!existing.lineItemIds.includes(line.id)) existing.lineItemIds.push(line.id)
-      // The direct source remains verifiable during an inventory outage.
+      // Prefer the direct purchase even when a package appeared first.
       if (line.product_id === id) existing.sourceLineId = line.id
       return
     }
@@ -136,39 +102,33 @@ function getReviewableItems(items: HttpTypes.StoreOrderLineItem[]) {
     })
   }
 
-  for (const line of items) {
-    if (!line.id || !line.product_id) {
+  for (const line of order.items ?? []) {
+    const variant: OrderedVariant | undefined = line.variant
+    const inventoryItems = variant?.inventory_items
+    if (!inventoryItems?.length || !line.product_id) {
       incompleteLines.add(line.id)
       continue
     }
-    const variant: OrderedVariant | undefined = line.variant
-    const inventoryItems = variant?.inventory_items ?? []
-    if (
-      inventoryItems.length > 1 ||
-      hasPackageMarker(line.product_handle, variant?.product?.categories)
-    ) {
-      if (inventoryItems.length < 2) incompleteLines.add(line.id)
-      for (const link of inventoryItems) {
-        const member = getPackageMember(link, line.product_id)
-        if (member) addProduct(line, member.id, member.handle, member.title)
-        else incompleteLines.add(line.id)
-      }
+    if (inventoryItems.length === 1) {
+      addProduct(line, {
+        id: line.product_id,
+        handle: line.product_handle,
+        title: line.product_title ?? line.title,
+      })
       continue
     }
 
-    // Missing inventory alone cannot distinguish an unknown package from a retired product.
-    if (inventoryItems[0]?.inventory_item_id || getVermouth(line.product_handle)) {
-      addProduct(line, line.product_id, line.product_handle, line.product_title ?? line.title)
-    } else {
-      incompleteLines.add(line.id)
+    for (const link of inventoryItems) {
+      const member = getPackageMember(link, line.product_id)
+      if (member) addProduct(line, member)
+      else incompleteLines.add(line.id)
     }
   }
-  return { products, incompleteLines }
+  return { order, products, incompleteLines }
 }
 
 export const load = (async ({ params }) => {
-  const order = await getOrder(params.id)
-  const { products, incompleteLines } = getReviewableItems(order.items ?? [])
+  const { products, incompleteLines } = await getReviewableItems(params.id)
   return {
     reviewableItems: [...products.values()],
     hasUnavailableProducts: incompleteLines.size > 0,
@@ -237,8 +197,7 @@ function getReviewPayload(formData: FormData, order: HttpTypes.StoreOrder, item:
 
 export const actions = {
   submitReview: async ({ fetch, params, request }) => {
-    const order = await getOrder(params.id)
-    const { products, incompleteLines } = getReviewableItems(order.items ?? [])
+    const { order, products, incompleteLines } = await getReviewableItems(params.id)
     const formData = await request.formData()
     const productId = getString(formData.get('product_id'))
     const lineItemId = getString(formData.get('line_item_id'))

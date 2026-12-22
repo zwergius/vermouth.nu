@@ -63,27 +63,16 @@ Submitting one review shows a confirmation and leaves other drafts and ratings i
 Customers can reopen the same email link to review another product. A fresh visit
 shows all eligible forms again; the page does not store progress or drafts in the browser.
 
-The review page and `submitReview` read the ordered variant’s inventory from Medusa.
-Multiple inventory items identify a package. Each item must match exactly one
-non-package product whose variant uses only that item. Other packages can share
-the stock. A missing or ambiguous match shows a retry notice and never authorizes
-a review. Verified products stay available. A separate purchase takes precedence
-as the form source. The action rechecks that exact product/line pair and retains
-all verified lines for moderation.
+The review page and `submitReview` each fetch the order once from Medusa. One
+inventory item on the ordered variant means a direct purchase. Multiple items mean
+a package. For each item, follow its variants to the individual product that uses
+only that stock. Never review the package itself. Missing or ambiguous matches get
+a retry notice instead of a form; verified products stay available.
 
-If the expanded request fails, the reduced lookup still requests inventory IDs
-without the reverse relations. A direct purchase needs a single inventory link or
-a known individual storefront handle. Without either, even a retired standalone
-product can look like a package with a missing variant. We omit that line, show a
-retry notice and reject submissions against it without writing a review. Other
-verified lines still work, even for the same product. Retrying cannot restore lost
-historical data.
-
-These are current links, not a purchase-time snapshot. Preserve the original variant
-when changing package contents. Classify packages under `packs` and keep the route’s
-`PACKAGE_HANDLES` exclusion list current when adding storefront products. Both guard
-against treating a package with incomplete data as an individual product. Neither
-category nor handle determines package contents.
+Forms prefer a direct purchase when a product also appears in a package. The action
+rechecks the exact product and source line, then sends all verified lines for that
+product to moderation. Inventory links are current, not a purchase-time snapshot.
+Preserve the original variant when changing package contents.
 
 The review lookup returns 404 for a confirmed missing order and 503 for a service
 outage. The parent order layout makes its own request and can fail before the
