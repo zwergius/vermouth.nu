@@ -21,8 +21,32 @@ export interface StorefrontImage {
   url: string
 }
 
+export type ReviewSummary = {
+  average_rating: number
+  review_count: number
+}
+
+export type ProductAward = {
+  issuer: string
+  shortIssuer?: string
+  sourceUrl: `https://${string}`
+  caption?: string
+} & (
+  | {
+      kind: 'medal'
+      medal: 'Grand Gold' | 'Guld' | 'Sølv' | 'Bronze'
+      year: number
+      artwork?: string
+      points?: number
+    }
+  | { kind: 'score'; points: number; year?: number }
+  | { kind: 'prize'; year: number }
+)
+
 export interface Vermouth {
   alcoholPercentage: string
+  /** Shared display order for all sizes. List medals and prizes before standalone scores. */
+  awards?: ProductAward[]
   extraImages: Array<{ altText: string; url: string }>
   image: string
   brand: string
@@ -33,9 +57,28 @@ export interface Vermouth {
   variantImages?: Record<string, StorefrontImage>
 }
 
+// Peñín rates 90–94 as excellent. Use the tasting year (Cata) on the linked record.
+const PENIN_EXCELLENT_SCORE = {
+  kind: 'score',
+  issuer: 'Guía Peñín',
+  caption: 'I kategorien “Fremragende”',
+} as const
+
 export const vermouths: Record<Handle, Vermouth> = {
   '7-artemisiae': {
     alcoholPercentage: '18%',
+    awards: [
+      {
+        kind: 'medal',
+        medal: 'Sølv',
+        issuer: 'World Vermouth Awards',
+        year: 2025,
+        caption: 'Sweet Vermouth',
+        artwork: 'world-vermouth-awards-2025-silver.webp',
+        sourceUrl:
+          'https://www.worldvermouthawards.com/winner-vermouth/silver-56940-world-vermouth-awards-2025',
+      },
+    ],
     brand: 'Ætherea',
     extraImages: [
       {
@@ -62,6 +105,44 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'forzudo-rojo': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        kind: 'medal',
+        medal: 'Grand Gold',
+        issuer: 'Spirits Selection by Concours Mondial de Bruxelles',
+        shortIssuer: 'Bruxelles',
+        year: 2017,
+        artwork: 'spirits-selection-2017-grand-gold.png',
+        sourceUrl: 'https://results.spiritsselection.com/en/results/2017/112492-vermouth-forzudo',
+      },
+      {
+        kind: 'medal',
+        medal: 'Sølv',
+        issuer: 'International Wine & Spirit Competition',
+        shortIssuer: 'IWSC',
+        year: 2018,
+        caption: 'Silver Outstanding',
+        artwork: 'iwsc-2018-silver-outstanding.svg',
+        sourceUrl: 'https://iwsc.net/files/iwsc2018-spirits-tasting-booklet-final.pdf#page=6',
+      },
+      {
+        kind: 'medal',
+        medal: 'Bronze',
+        issuer: 'London Spirits Competition',
+        shortIssuer: 'LSC',
+        year: 2022,
+        points: 70,
+        artwork: 'london-bronze-2022.svg',
+        sourceUrl:
+          'https://londonspiritscompetition.com/en/winner-brands/spirits/2022/forzudo-food-drinks-s-l--2620/vermouth-forzudo-rojo-4906.htm',
+      },
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2018,
+        points: 92,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/forzudo_rojo_r/es',
+      },
+    ],
     brand: 'Forzudo',
     extraImages: [
       {
@@ -104,6 +185,35 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'forzudo-blanco': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        kind: 'medal',
+        medal: 'Guld',
+        issuer: 'Spirits Selection by Concours Mondial de Bruxelles',
+        shortIssuer: 'Bruxelles',
+        year: 2020,
+        artwork: 'spirits-selection-2020-gold.png',
+        sourceUrl:
+          'https://results.spiritsselection.com/en/results/2020/146517-vermouth-forzudo-blanco',
+      },
+      {
+        kind: 'medal',
+        medal: 'Bronze',
+        issuer: 'London Spirits Competition',
+        shortIssuer: 'LSC',
+        year: 2022,
+        points: 75,
+        artwork: 'london-bronze-2022.svg',
+        sourceUrl:
+          'https://londonspiritscompetition.com/en/winner-brands/spirits/2022/forzudo-food-drinks-s-l--2620/vermouth-forzudo-blanco-4907.htm',
+      },
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2018,
+        points: 91,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/forzudo_blanco_b/es',
+      },
+    ],
     brand: 'Forzudo',
     extraImages: [
       {
@@ -166,6 +276,15 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'sardino-rojo': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        kind: 'score',
+        issuer: 'Nicks Wine Merchants',
+        shortIssuer: 'Nicks',
+        points: 90,
+        sourceUrl: 'https://www.nicks.com.au/products/sardino-red-vermouth-700ml',
+      },
+    ],
     brand: 'Sardino',
     extraImages: [
       {
@@ -255,6 +374,14 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'carmeleta-orange': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2020,
+        points: 90,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/carmeleta_orange_b/es',
+      },
+    ],
     brand: 'Carmeleta',
     extraImages: [
       {
@@ -279,6 +406,23 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'carmeleta-blanco': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        kind: 'prize',
+        issuer: 'Vermuts & Blues de Montserrat',
+        shortIssuer: 'Montserrat',
+        year: 2023,
+        caption: 'Hvid vermouth',
+        sourceUrl:
+          'https://www.levante-emv.com/ribera/2023/06/30/mejor-vermut-valenciano-montserrat-el-de-sempre-feria-gastronomica-aperitivo-la-ribera-valencia-89329521.html',
+      },
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2020,
+        points: 91,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/carmeleta_bianco_b/es',
+      },
+    ],
     brand: 'Carmeleta',
     extraImages: [
       {
@@ -300,6 +444,14 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   'carmeleta-rosso': {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        ...PENIN_EXCELLENT_SCORE,
+        year: 2020,
+        points: 91,
+        sourceUrl: 'https://guiapenin.wine/guide/vermouth/carmeleta_rosso_ro/es',
+      },
+    ],
     brand: 'Carmeleta',
     extraImages: [
       {
@@ -421,6 +573,18 @@ export const vermouths: Record<Handle, Vermouth> = {
   },
   tabira: {
     alcoholPercentage: '15%',
+    awards: [
+      {
+        kind: 'medal',
+        medal: 'Sølv',
+        issuer: 'CINVE',
+        year: 2019,
+        caption: 'Hedvin og likør',
+        artwork: 'cinve-2019-silver.png',
+        sourceUrl:
+          'https://www.meoriga.com/3-premios-cinve-2019-para-vermut-esencia-tabira-esencia-27-semidulce-y-esencia-33-rosado-prieto-picudo/',
+      },
+    ],
     brand: 'Tabira',
     extraImages: [
       {

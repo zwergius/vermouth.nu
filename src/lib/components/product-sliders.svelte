@@ -1,6 +1,5 @@
 <script lang="ts">
   import { beforeNavigate } from '$app/navigation'
-  import { onMount } from 'svelte'
 
   export let scores: { sweetness: number; fruityness: number; body: number; spiciness: number }
   // Slider values
@@ -8,9 +7,6 @@
   let fruityness = 1
   let body = 1
   let spiciness = 1
-
-  let element: HTMLElement
-  let intersectionObserver: IntersectionObserver
 
   beforeNavigate(() => {
     sweetness = 1
@@ -23,25 +19,19 @@
     ;({ body, fruityness, spiciness, sweetness } = scores)
   }
 
-  onMount(() => {
-    intersectionObserver = new IntersectionObserver(
+  function observeScores(element: HTMLElement) {
+    const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            updateScores()
-          }
-        })
+        if (entries.some((entry) => entry.isIntersecting)) updateScores()
       },
       { threshold: 0.75 },
     )
-    intersectionObserver.observe(element)
-    return () => {
-      if (intersectionObserver) intersectionObserver.unobserve(element)
-    }
-  })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }
 </script>
 
-<div bind:this={element} class="flex flex-col p-6 gap-9">
+<div {@attach observeScores} class="flex flex-col gap-9 px-3 py-6 [container-type:inline-size]">
   <!-- Dryness to Sweetness Custom Slider -->
   <div class="wrapper">
     <span class="slider-label text-right">Tør</span>
@@ -85,7 +75,9 @@
 
 <style lang="postcss">
   .wrapper {
-    @apply flex justify-center items-center gap-3 [--slider-width:190px] md:[--slider-width:288px];
+    @apply flex items-center justify-center gap-3 [--track-max:190px] md:[--track-max:288px];
+    /* Leave 4.5rem for each label and 0.75rem for each gap inside the photo row. */
+    --slider-width: min(var(--track-max), 100cqw - 10.5rem);
   }
   .slider-track {
     @apply bg-black/10 rounded-full h-4 w-[--slider-width] border-2 border-black;

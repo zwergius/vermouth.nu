@@ -59,9 +59,10 @@
 </script>
 
 <fieldset
-  class:responsive-grid={layout === 'responsive-grid'}
-  class:custom-content={Boolean(optionContent)}
-  class="relative rounded"
+  class={[
+    'relative rounded',
+    { 'responsive-grid': layout === 'responsive-grid', 'custom-content': Boolean(optionContent) },
+  ]}
   {disabled}
 >
   <legend class="text-sm font-bold mb-4">
@@ -72,7 +73,10 @@
       {@const { description, label, price, value } = option}
       <li class="border-b last-of-type:border-none border-dark-blue">
         <label
-          class="relative pl-4 py-5 pr-24 flex items-center gap-4 bg-white/40 has-[:checked]:bg-black/20"
+          class={[
+            'relative pl-4 py-5 pr-24 flex items-center gap-4 bg-white/40 has-[:checked]:bg-black/20',
+            layout === 'responsive-grid' && 'lg:h-full',
+          ]}
           for={value}
         >
           <input
@@ -89,13 +93,13 @@
             {value}
             {...restProps}
           />
-          <div class="text-xs leading-normal flex-1" class:min-w-0={Boolean(optionContent)}>
+          <div class={['text-xs leading-normal flex-1', { 'min-w-0': Boolean(optionContent) }]}>
             {#if optionContent}
               {@render optionContent(option)}
             {:else}
-              <div class="flex justify-between gap-3 font-semibold">
+              <div class="option-heading flex justify-between gap-x-3 font-semibold">
                 <p>{label}</p>
-                <p class="ml-auto whitespace-nowrap text-right">{price}</p>
+                <p class="whitespace-nowrap text-right">{price}</p>
               </div>
               <p>{description}</p>
             {/if}
@@ -133,6 +137,17 @@
 
   fieldset.custom-content label {
     padding-block: 0.75rem;
+  }
+
+  fieldset.responsive-grid li {
+    container-type: inline-size;
+  }
+
+  @container (width < 18rem) {
+    fieldset.responsive-grid .option-heading {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   @media (min-width: 1024px) {

@@ -3,7 +3,7 @@
   import type { PageProps } from './$types'
   import { vermouths, type Handle } from '$lib/data/products'
   import Marquee from '$lib/components/marquee.svelte'
-  import ProductGridItem from '$lib/components/product-grid-item.svelte'
+  import ProductGridItem from '$lib/components/product-grid/product-grid-item.svelte'
   import Seo from '$lib/components/SEO.svelte'
   import {
     GA_CATEGORY_LABEL_BY_HANDLE,
@@ -123,6 +123,7 @@
       currencyCode={region.currency_code}
       {locale}
       {product}
+      reviewSummary={data.reviewSummaries[product.id]}
       {variant}
       onSelectItem={() => handleSelectItem(index + 1, product, variant)}
     />
@@ -137,6 +138,7 @@
       currencyCode={region.currency_code}
       {locale}
       {product}
+      reviewSummary={data.reviewSummaries[product.id]}
       {variant}
       onSelectItem={() => handleSelectItem(index + 1, product, variant)}
     />
@@ -151,6 +153,7 @@
       currencyCode={region.currency_code}
       {locale}
       {product}
+      reviewSummary={data.reviewSummaries[product.id]}
       {variant}
       onSelectItem={() => handleSelectItem(index + 1, product, variant)}
     />
@@ -165,6 +168,7 @@
       currencyCode={region.currency_code}
       {locale}
       {product}
+      reviewSummary={data.reviewSummaries[product.id]}
       {variant}
       onSelectItem={() => handleSelectItem(index + 1, product, variant)}
     />
