@@ -55,3 +55,31 @@ UNDERSTORY_CLIENT_SECRET=
 
 Use `.env` locally and set both as secrets in the Cloudflare deployment environment.
 Never prefix them with `PUBLIC_` or commit their values. The experience ID is configured in `src/routes/smagninger/+page.server.ts`.
+
+## Order reviews
+
+The existing `/ordrer/[id]/anmeld` link shows one form per distinct purchased product.
+Submitting one review shows a confirmation and leaves other drafts and ratings intact.
+Customers can reopen the same email link to review another product. A fresh visit
+shows all eligible forms again; the page does not store progress or drafts in the browser.
+
+The review page and `submitReview` each fetch the order once from Medusa. One
+inventory item on the ordered variant means a direct purchase. Multiple items mean
+a package. For each item, follow its variants to the individual product that uses
+only that stock. Never review the package itself. Missing or ambiguous matches get
+a retry notice instead of a form; verified products stay available.
+
+Forms prefer a direct purchase when a product also appears in a package. The action
+rechecks the exact product and source line, then sends all verified lines for that
+product to moderation. Inventory links are current, not a purchase-time snapshot.
+Preserve the original variant when changing package contents.
+
+If the order loads but the product and source line cannot be verified together,
+the action returns 403 without writing a review. The review lookup returns 404 for
+a missing order and 503 for a service outage. The parent order layout makes its
+own request and can fail before the review page loads.
+
+Run `pnpm test:unit --run 'src/routes/ordrer/[id]/anmeld'` for fixture coverage and
+`pnpm test:integration tests/order-review.spec.ts` with a configured storefront and a
+test order containing at least two distinct products. Playwright intercepts the review
+submission so it does not create a real review.

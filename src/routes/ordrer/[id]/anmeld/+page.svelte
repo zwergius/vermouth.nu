@@ -1,163 +1,41 @@
 <script lang="ts">
   import type { ActionResult } from '@sveltejs/kit'
-  import type { HttpTypes } from '@medusajs/types'
   import { fade } from 'svelte/transition'
-  import type { PageProps } from './$types'
   import { Form, Input, Textarea } from '$lib/components/form-controls'
-  import { vermouths, type Handle } from '$lib/data/products'
   import { thumbnailSrcSet } from '$lib/helpers/images'
+  import type { PageProps } from './$types'
 
+  const RATING_OPTIONS = [1, 2, 3, 4, 5]
   const { data, form }: PageProps = $props()
+  const address = $derived(data.order.shipping_address ?? data.order.billing_address)
+  const reviewerName = $derived([address?.first_name, address?.last_name].filter(Boolean).join(' '))
+  const defaults = $derived({ content: '', rating: '', reviewer_name: reviewerName, title: '' })
 
-  type ReviewFormValues = {
-    content?: string
-    rating?: string
-    reviewer_name?: string
-    title?: string
-  }
+  function createReviewForm() {
+    const state = $state({
+      submitting: false,
+      ratingError: false,
+      rating: '',
+      result: null as PageProps['form'],
+    })
 
-  type ReviewFormResult = ProductReviewSubmissionResult & {
-    values?: ReviewFormValues
-  }
-
-  type ProductReviewSubmissionResult = {
-    productId: string
-    message?: string
-    success?: boolean
-  }
-
-  type ReviewableOrderItem = {
-    lineItemIds: string[]
-    image: string | null
-    productHandle: string | null
-    productId: string
-    quantity: number
-    title: string
-  }
-
-  const ratingOptions = [1, 2, 3, 4, 5]
-  const ratingGroupLabel = 'vurdering'
-
-  let isReviewSubmitting = $state(false)
-  let ratingErrorMessages = $state<Record<string, string>>({})
-  let touchedRatingProductIds = $state<string[]>([])
-  let submittedProductIds = $state<string[]>([])
-
-  const reviewerName = $derived(getReviewerName(data.order))
-  const reviewableItems = $derived(getReviewableItems(data.order))
-
-  function getReviewerName(order: HttpTypes.StoreOrder) {
-    const address = order.shipping_address ?? order.billing_address
-    return [address?.first_name, address?.last_name].filter(Boolean).join(' ')
-  }
-
-  function isProductHandle(handle: string | null | undefined): handle is Handle {
-    return !!handle && handle in vermouths
-  }
-
-  function getReviewableItems(order: HttpTypes.StoreOrder): ReviewableOrderItem[] {
-    const reviewableItems: ReviewableOrderItem[] = []
-
-    for (const item of order.items ?? []) {
-      if (!item.product_id) continue
-
-      const existingItem = reviewableItems.find(
-        (reviewableItem) => reviewableItem.productId === item.product_id,
-      )
-
-      if (existingItem) {
-        existingItem.lineItemIds.push(item.id)
-        existingItem.quantity += item.quantity
-        continue
-      }
-
-      reviewableItems.push({
-        image: isProductHandle(item.product_handle) ? vermouths[item.product_handle].image : null,
-        lineItemIds: [item.id],
-        productHandle: item.product_handle,
-        productId: item.product_id,
-        quantity: item.quantity,
-        title: item.product_title ?? item.title,
-      })
-    }
-
-    return reviewableItems
-  }
-
-  function getProductFormResult(productId: string) {
-    return form?.productId === productId ? (form as ReviewFormResult) : null
-  }
-
-  function getFormValues(productId: string) {
-    return getProductFormResult(productId)?.values ?? {}
-  }
-
-  function isSubmitted(productId: string) {
-    const result = getProductFormResult(productId)
-    return submittedProductIds.includes(productId) || Boolean(result?.success)
-  }
-
-  function getProductMessage(productId: string) {
-    return getProductFormResult(productId)?.message
-  }
-
-  function isRatingTouched(productId: string) {
-    return touchedRatingProductIds.includes(productId)
-  }
-
-  function touchRating(productId: string) {
-    if (isRatingTouched(productId)) return
-
-    touchedRatingProductIds = [...touchedRatingProductIds, productId]
-  }
-
-  function getRatingErrorMessage(productId: string) {
-    return ratingErrorMessages[productId] ?? ''
-  }
-
-  function setRatingErrorMessage(
-    productId: string,
-    e: Event & { currentTarget: HTMLInputElement },
-  ) {
-    const { customError, valid, valueMissing } = e.currentTarget.validity
-
-    if (valid) {
-      const nextRatingErrorMessages = { ...ratingErrorMessages }
-      delete nextRatingErrorMessages[productId]
-      ratingErrorMessages = nextRatingErrorMessages
-    } else if (customError) {
-      ratingErrorMessages = {
-        ...ratingErrorMessages,
-        [productId]: e.currentTarget.validationMessage,
-      }
-    } else if (valueMissing) {
-      ratingErrorMessages = {
-        ...ratingErrorMessages,
-        [productId]: `Vælg venligst en ${ratingGroupLabel}.`,
+    function handleResult(response: ActionResult) {
+      if (response.type === 'success' || response.type === 'failure') {
+        state.result = response.data as PageProps['form']
       }
     }
-  }
 
-  function handleRatingInvalid(productId: string, e: Event & { currentTarget: HTMLInputElement }) {
-    e.preventDefault()
-    touchRating(productId)
-    setRatingErrorMessage(productId, e)
-  }
+    function handleRatingInvalid(event: Event) {
+      event.preventDefault()
+      state.ratingError = true
+    }
 
-  function handleRatingInput(productId: string, e: Event & { currentTarget: HTMLInputElement }) {
-    if (!isRatingTouched(productId)) return
+    function handleRatingInput(event: Event & { currentTarget: HTMLInputElement }) {
+      state.rating = event.currentTarget.value
+      state.ratingError = false
+    }
 
-    e.currentTarget.checkValidity()
-    setRatingErrorMessage(productId, e)
-  }
-
-  function rememberSubmittedProduct(result: ActionResult) {
-    if (result.type !== 'success' || !result.data) return
-
-    const { productId } = result.data as ProductReviewSubmissionResult
-    if (!productId || submittedProductIds.includes(productId)) return
-
-    submittedProductIds = [...submittedProductIds, productId]
+    return { state, handleResult, handleRatingInvalid, handleRatingInput }
   }
 </script>
 
@@ -168,18 +46,18 @@
 <section class="content border-b border-black">
   <p class="text-xs font-bold uppercase">Ordre #{data.order.display_id}</p>
   <h1>Anmeld dine produkter</h1>
-  <p>
-    Fortæl os, hvad du synes om de flasker du har smagt. Anmeldelser bliver synlige, når de er
-    godkendt.
-  </p>
+  <p>Fortæl os, hvad du synes om dine produkter. Anmeldelser bliver synlige, når de er godkendt.</p>
 </section>
 
 <section class="border-b border-black px-4 py-8 lg:px-20 lg:py-16">
   <div class="mx-auto max-w-5xl">
-    {#each reviewableItems as item (item.productId)}
-      {@const values = getFormValues(item.productId)}
-      {@const message = getProductMessage(item.productId)}
-      {@const submitted = isSubmitted(item.productId)}
+    {#if data.hasUnavailableProducts}
+      <p role="status">Vi kunne ikke hente alle produkter i din ordre. Prøv igen senere.</p>
+    {/if}
+    {#each data.reviewableItems as item (`${data.order.id}:${item.productId}`)}
+      {@const { state, handleResult, handleRatingInvalid, handleRatingInput } = createReviewForm()}
+      {@const result = state.result ?? (form?.productId === item.productId ? form : null)}
+      {@const values = result?.values ?? defaults}
       <article class="border-b border-black py-8 first:pt-0 last:border-b-0">
         <div class="grid gap-8 lg:grid-cols-[14rem_1fr] lg:gap-12">
           <div class="flex flex-col items-center">
@@ -198,46 +76,48 @@
           </div>
 
           <div>
-            <h2 class="mb-2 text-center text-lg font-bold text-brand-blue lg:mb-0 lg:text-left">
+            <h2
+              id="review-heading-{item.productId}"
+              class="mb-2 text-center text-lg font-bold text-brand-blue lg:mb-0 lg:text-left"
+            >
               {item.title}
             </h2>
-            {#if submitted}
+            {#if result?.success}
               <div
                 class="border border-dark-blue bg-white/40 p-6 text-sm"
                 role="status"
                 aria-live="polite"
               >
-                <p class="font-bold">{message ?? 'Tak for din anmeldelse.'}</p>
+                <p class="font-bold">{result.message}</p>
               </div>
             {:else}
               <Form
                 action="?/submitReview"
+                aria-labelledby="review-heading-{item.productId}"
                 class="grid gap-5"
-                bind:isSubmitting={isReviewSubmitting}
-                onResult={rememberSubmittedProduct}
+                bind:isSubmitting={state.submitting}
+                onResult={handleResult}
                 reset
               >
                 <input name="product_id" type="hidden" value={item.productId} />
-                <input name="line_item_id" type="hidden" value={item.lineItemIds[0]} />
+                <input name="line_item_id" type="hidden" value={item.sourceLineId} />
 
                 <fieldset class="relative">
                   <legend class="mb-3 text-sm font-bold">Din vurdering</legend>
                   <div class="grid grid-cols-5 border border-dark-blue">
-                    {#each ratingOptions as rating (rating)}
+                    {#each RATING_OPTIONS as rating (rating)}
                       <label
                         class="flex min-h-16 cursor-pointer items-center justify-center border-r border-dark-blue bg-white/40 px-2 text-base font-bold text-brand-blue last:border-r-0 hover:bg-white/70 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-brand-blue has-[:checked]:bg-brand-blue has-[:checked]:text-white"
                       >
                         <input
-                          aria-describedby={isRatingTouched(item.productId) &&
-                          getRatingErrorMessage(item.productId)
+                          aria-describedby={state.ratingError
                             ? `rating-${item.productId}-error`
                             : undefined}
-                          checked={values.rating === String(rating)}
+                          checked={(state.rating || values.rating) === String(rating)}
                           class="sr-only"
-                          data-touched={isRatingTouched(item.productId)}
                           name="rating"
-                          oninvalid={(event) => handleRatingInvalid(item.productId, event)}
-                          oninput={(event) => handleRatingInput(item.productId, event)}
+                          oninvalid={handleRatingInvalid}
+                          oninput={handleRatingInput}
                           required
                           type="radio"
                           value={rating}
@@ -247,14 +127,14 @@
                       </label>
                     {/each}
                   </div>
-                  {#if isRatingTouched(item.productId) && getRatingErrorMessage(item.productId)}
+                  {#if state.ratingError}
                     <p
                       id="rating-{item.productId}-error"
                       class="absolute -bottom-4 left-0 text-xs leading-4 text-brand-red"
                       role="alert"
                       transition:fade
                     >
-                      {getRatingErrorMessage(item.productId)}
+                      Vælg venligst en vurdering.
                     </p>
                   {/if}
                 </fieldset>
@@ -266,7 +146,7 @@
                     label="Navn"
                     maxlength={120}
                     name="reviewer_name"
-                    value={values.reviewer_name ?? reviewerName}
+                    value={values.reviewer_name}
                   />
                 </div>
 
@@ -289,12 +169,12 @@
                 />
 
                 <div class="relative">
-                  {#if message}
+                  {#if result?.message}
                     <p
                       class="absolute -top-4 left-0 text-xs font-bold leading-4 text-brand-red"
                       role="alert"
                     >
-                      {message}
+                      {result.message}
                     </p>
                   {/if}
                 </div>
@@ -302,10 +182,10 @@
                 <div class="text-center lg:text-left">
                   <button
                     class="btn justify-center transition-colors disabled:cursor-not-allowed disabled:bg-brand-blue/60"
-                    disabled={isReviewSubmitting}
+                    disabled={state.submitting}
                     type="submit"
                   >
-                    {isReviewSubmitting ? 'SENDER...' : 'SEND ANMELDELSE'}
+                    {state.submitting ? 'SENDER...' : 'SEND ANMELDELSE'}
                   </button>
                 </div>
               </Form>
@@ -313,11 +193,12 @@
           </div>
         </div>
       </article>
-    {:else}
+    {/each}
+    {#if !data.reviewableItems.length && !data.hasUnavailableProducts}
       <div class="mx-auto max-w-xl text-center">
         <h2 class="mb-4 text-base font-bold">Ingen produkter at anmelde</h2>
         <p class="text-sm">Vi kunne ikke finde produkter på ordren, der kan anmeldes.</p>
       </div>
-    {/each}
+    {/if}
   </div>
 </section>

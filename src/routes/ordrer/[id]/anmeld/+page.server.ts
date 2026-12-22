@@ -1,7 +1,29 @@
-import type { Actions } from './$types'
-import { error, fail } from '@sveltejs/kit'
+import { FetchError } from '@medusajs/js-sdk'
 import type { HttpTypes } from '@medusajs/types'
+import { error, fail } from '@sveltejs/kit'
+import { getVermouth } from '$lib/data/products'
 import { sdk } from '$lib/medusa'
+import type { Actions, PageServerLoad } from './$types'
+
+type ReviewableItem = {
+  productId: string
+  productHandle: string | null
+  title: string
+  image: string | null
+  sourceLineId: string
+  lineItemIds: string[]
+}
+
+type Product = Pick<HttpTypes.StoreProduct, 'id' | 'handle' | 'title'>
+
+// StoreProductVariant omits this optional Store API projection.
+type OrderedVariant = HttpTypes.StoreProductVariant & { inventory_items?: InventoryLink[] }
+type InventoryLink = {
+  inventory_item_id: string
+  inventory?: {
+    variants?: { product?: Product | null; inventory_items?: { inventory_item_id: string }[] }[]
+  }
+}
 
 type CreateProductReviewInput = {
   rating: number
@@ -16,58 +38,101 @@ const MAX_TITLE_LENGTH = 120
 const MAX_CONTENT_LENGTH = 5000
 const MAX_REVIEWER_NAME_LENGTH = 120
 
-type ReviewableOrderItem = {
-  lineItemIds: string[]
-  productHandle: string | null
-  productId: string
-}
-
 function getString(value: FormDataEntryValue | null) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-async function getOrder(orderId: string) {
-  try {
-    const { order } = await sdk.store.order.retrieve(orderId)
-    return order
-  } catch (orderError) {
-    console.error('order.retrieve failed with error: ', orderError)
-    error(404, 'Ordren blev ikke fundet.')
+const REVIEW_FIELDS = [
+  'id,display_id,email,items.id,items.product_id,items.product_handle,items.product_title,items.title',
+  'items.variant.inventory_items.inventory_item_id',
+  'items.variant.inventory_items.inventory.variants.product.id',
+  'items.variant.inventory_items.inventory.variants.product.handle',
+  'items.variant.inventory_items.inventory.variants.product.title',
+  'items.variant.inventory_items.inventory.variants.inventory_items.inventory_item_id',
+].join(',')
+
+function getPackageMember(link: InventoryLink, packageId: string) {
+  // Stock is shared with other packages. Reviews target a product, not a variant.
+  let member: Product | undefined
+  for (const variant of link.inventory?.variants ?? []) {
+    const { product } = variant
+    if (variant.inventory_items?.length !== 1 || !product || product.id === packageId) continue
+    if (member && member.id !== product.id) return
+    member = product
   }
+  return member
 }
+
+async function getOrder(orderId: string) {
+  const { order } = await sdk.store.order
+    .retrieve(orderId, { fields: REVIEW_FIELDS })
+    .catch((cause: unknown) => {
+      if (cause instanceof FetchError && cause.status === 404) {
+        error(404, 'Ordren blev ikke fundet.')
+      }
+      console.error('Review order retrieval failed')
+      error(503, 'Ordren kunne ikke hentes. Prøv igen senere.')
+    })
+
+  const products = new Map<string, ReviewableItem>()
+  let hasUnavailableProducts = false
+
+  function addProduct(
+    line: HttpTypes.StoreOrderLineItem,
+    { id, handle, title }: { id: string; handle: string | null; title: string },
+  ) {
+    const existing = products.get(id)
+    if (existing) {
+      if (!existing.lineItemIds.includes(line.id)) existing.lineItemIds.push(line.id)
+      // Prefer the direct purchase even when a package appeared first.
+      if (line.product_id === id) existing.sourceLineId = line.id
+      return
+    }
+    products.set(id, {
+      productId: id,
+      productHandle: handle,
+      title,
+      image: getVermouth(handle)?.image ?? null,
+      sourceLineId: line.id,
+      lineItemIds: [line.id],
+    })
+  }
+
+  for (const line of order.items ?? []) {
+    const variant: OrderedVariant | undefined = line.variant
+    const inventoryItems = variant?.inventory_items
+    if (!inventoryItems?.length || !line.product_id) {
+      hasUnavailableProducts = true
+      continue
+    }
+    if (inventoryItems.length === 1) {
+      addProduct(line, {
+        id: line.product_id,
+        handle: line.product_handle,
+        title: line.product_title ?? line.title,
+      })
+      continue
+    }
+
+    for (const link of inventoryItems) {
+      const member = getPackageMember(link, line.product_id)
+      if (member) addProduct(line, member)
+      else hasUnavailableProducts = true
+    }
+  }
+  return { order, products, hasUnavailableProducts }
+}
+
+export const load = (async ({ params }) => {
+  const { products, hasUnavailableProducts } = await getOrder(params.id)
+  return { reviewableItems: [...products.values()], hasUnavailableProducts }
+}) satisfies PageServerLoad
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
-function getReviewableItems(order: HttpTypes.StoreOrder): ReviewableOrderItem[] {
-  const itemsByProductId = new Map<string, ReviewableOrderItem>()
-
-  for (const item of order.items ?? []) {
-    if (!item.product_id) continue
-
-    const existingItem = itemsByProductId.get(item.product_id)
-
-    if (existingItem) {
-      existingItem.lineItemIds.push(item.id)
-      continue
-    }
-
-    itemsByProductId.set(item.product_id, {
-      lineItemIds: [item.id],
-      productHandle: item.product_handle,
-      productId: item.product_id,
-    })
-  }
-
-  return Array.from(itemsByProductId.values())
-}
-
-function getReviewPayload(
-  formData: FormData,
-  order: HttpTypes.StoreOrder,
-  item: ReviewableOrderItem,
-) {
+function getReviewPayload(formData: FormData, order: HttpTypes.StoreOrder, item: ReviewableItem) {
   const rating = Number(formData.get('rating'))
   const title = getString(formData.get('title'))
   const content = getString(formData.get('content'))
@@ -125,19 +190,15 @@ function getReviewPayload(
 
 export const actions = {
   submitReview: async ({ fetch, params, request }) => {
-    const order = await getOrder(params.id)
+    const { order, products } = await getOrder(params.id)
     const formData = await request.formData()
     const productId = getString(formData.get('product_id'))
     const lineItemId = getString(formData.get('line_item_id'))
-    const reviewableItems = getReviewableItems(order)
-    const item = reviewableItems.find(
-      (reviewableItem) =>
-        reviewableItem.productId === productId && reviewableItem.lineItemIds.includes(lineItemId),
-    )
+    const item = products.get(productId)
 
-    if (!item) {
+    if (!item?.lineItemIds.includes(lineItemId)) {
       return fail(403, {
-        message: 'Produktet hører ikke til denne ordre.',
+        message: 'Vi kunne ikke bekræfte produktet på denne ordre. Prøv igen senere.',
         productId,
       })
     }
